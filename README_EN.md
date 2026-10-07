@@ -1,5 +1,4 @@
-# Vibe Carbon 🧾⚡
-
+# Vibe Carbon 🧾�?
 > **A geeky carbon emission receipt & thermodynamics auditor for Vibe Coding**
 > Accurately converts your AI token consumption into datacenter power (kWh), Joule heat (MJ), and CO2 equivalent emissions. Self-mockery, hard physics, and black humor.
 
@@ -20,11 +19,11 @@ Behind the scenes:
 - **Power plants burn coal just to produce syntax-broken JavaScript**;
 - **Every time you click "Regenerate", pure Joule heat is vented into the atmosphere**.
 
-`vibe-carbon` is a 100% local, zero-dependency, strictly read-only open-source CLI & Web utility. It inspects your local AI coding assistant logs, applies rigorous datacenter physics and the First Law of Thermodynamics, and prints a **Receiptify / GitHub-style retro thermal paper receipt**.
+`token-carbon` is a 100% local, zero-dependency, strictly read-only open-source CLI & Web utility. It inspects your local AI coding assistant logs, applies rigorous datacenter physics and the First Law of Thermodynamics, and prints a **Receiptify / GitHub-style retro thermal paper receipt**.
 
 ---
 
-## ⚡ Core Physics & Thermodynamic Model
+## �?Core Physics & Thermodynamic Model
 
 Based on **EcoLogits v3** and the **IEA 2024 AI Energy Benchmark Report**, calibrated for modern AI inference clusters (NVIDIA H100/H200/B200):
 
@@ -41,7 +40,7 @@ Based on **EcoLogits v3** and the **IEA 2024 AI Energy Benchmark Report**, calib
 4. **Carbon Footprint Equivalent**:
    - Global mixed grid carbon intensity: $410\text{ g CO}_2\text{e / kWh}$.
 5. **Absurd Real-World Equivalencies**:
-   - **Electric Kettles Boiled (1.5L)**: 20℃ $\to$ 100℃ at 90% thermal efficiency = $0.155\text{ kWh / kettle}$.
+   - **Electric Kettles Boiled (1.5L)**: 20�?$\to$ 100�?at 90% thermal efficiency = $0.155\text{ kWh / kettle}$.
    - **Gasoline Car Road Trip**: 7.2 L/100km fuel consumption = $166.3\text{ g CO}_2\text{ / km}$.
    - **Airbus A320 Flight Distance**: Whole aircraft cruise burn = $9,040\text{ g CO}_2\text{ / km}$; Passenger share (150 seats) = $60.0\text{ g CO}_2\text{ / passenger-km}$.
    - **Mature Hardwood Tree Sequestration**: UN FAO baseline: $21.77\text{ kg CO}_2\text{ / tree-year}$ ($59.64\text{ g / day}$).
@@ -50,7 +49,7 @@ Based on **EcoLogits v3** and the **IEA 2024 AI Energy Benchmark Report**, calib
 
 ---
 
-## 🛠️ Supported Data Sources
+## 🛠�?Supported Data Sources
 
 - 🟢 **Codex CLI / IDE**: `~/.codex/sessions/**` & `archived_sessions` (consecutive `last_token_usage` deduplication)
 - 🟢 **Claude Code**: `~/.claude/projects/**` (strict deduplication by `message.id` to prevent thinking/text duplicates)
@@ -67,13 +66,13 @@ No installation or compilation needed. Zero npm dependencies (built on Node.js 2
 
 ```bash
 # Run directly via npx (defaults to current year receipt)
-npx vibe-carbon
+npx token-carbon
 
 # Launch the interactive Web receipt poster in browser
-npx vibe-carbon --web
+npx token-carbon --web
 
 # Export high-res vector SVG receipt
-npx vibe-carbon --export ./receipt.svg
+npx token-carbon --export ./receipt.svg
 ```
 
 ---
@@ -84,22 +83,22 @@ Applies consistently across all collectors:
 
 ```bash
 # Default: Current year (Jan 1st to now)
-npx vibe-carbon
+npx token-carbon
 
 # All time history
-npx vibe-carbon --all
+npx token-carbon --all
 # or
-npx vibe-carbon -a
+npx token-carbon -a
 
 # Last N days (e.g. last 7 days / 30 days)
-npx vibe-carbon --days 7
-npx vibe-carbon --days 30
+npx token-carbon --days 7
+npx token-carbon --days 30
 
 # Custom date range
-npx vibe-carbon --since 2026-06-01 --until 2026-09-01
+npx token-carbon --since 2026-06-01 --until 2026-09-01
 
 # Specific calendar year
-npx vibe-carbon --year 2026
+npx token-carbon --year 2026
 ```
 
 ---

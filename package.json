@@ -1,20 +1,22 @@
 {
-  "name": "vibe-carbon",
+  "name": "token-carbon",
   "version": "1.0.0",
   "description": "Geeky Vibe Coding Carbon Footprint & Thermal Receipt Generator",
   "type": "module",
   "main": "src/index.mjs",
   "bin": {
-    "vibe-carbon": "bin/vibe-carbon.mjs"
+    "token-carbon": "bin/token-carbon.mjs",
+    "vibe-carbon": "bin/token-carbon.mjs"
   },
   "scripts": {
-    "start": "node ./bin/vibe-carbon.mjs",
+    "start": "node ./bin/token-carbon.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "engines": {
     "node": ">=22.0.0"
   },
   "keywords": [
+    "token-carbon",
     "vibe-coding",
     "carbon-footprint",
     "receiptify",
@@ -24,12 +26,12 @@
   "author": "Jasonzhu1207",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Jasonzhu1207/vibe-carbon.git"
+    "url": "git+https://github.com/Jasonzhu1207/token-carbon.git"
   },
   "bugs": {
-    "url": "https://github.com/Jasonzhu1207/vibe-carbon/issues"
+    "url": "https://github.com/Jasonzhu1207/token-carbon/issues"
   },
-  "homepage": "https://github.com/Jasonzhu1207/vibe-carbon#readme",
+  "homepage": "https://github.com/Jasonzhu1207/token-carbon#readme",
   "files": [
     "bin",
     "src",

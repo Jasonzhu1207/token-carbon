@@ -82,10 +82,10 @@ function parseArgs(args) {
 
 function showHelp() {
   console.log(`
-vibe-carbon - 程序员 Vibe Coding 碳排放结算与年度热敏小票生成器
+token-carbon - 程序员 Vibe Coding 碳排放结算与年度热敏小票生成器
 
 使用方法 (Usage):
-  vibe-carbon [选项]
+  token-carbon [选项]
 
 时间过滤 (Time Filters):
   (默认)                 当前年度 (当年 1月1日至今)
@@ -105,10 +105,10 @@ vibe-carbon - 程序员 Vibe Coding 碳排放结算与年度热敏小票生成�
   -h, --help             查看帮助说明
 
 示例 (Examples):
-  npx vibe-carbon
-  npx vibe-carbon --days 7
-  npx vibe-carbon --all --web
-  npx vibe-carbon --export ./2026-carbon-receipt.svg
+  npx token-carbon
+  npx token-carbon --days 7
+  npx token-carbon --all --web
+  npx token-carbon --export ./2026-carbon-receipt.svg
 `);
 }
 
@@ -152,7 +152,7 @@ async function main() {
     // 4. 默认模式：终端 ANSI 字符小票
     const receipt = renderAsciiReceipt(data, { noColor: options.noColor });
     console.log(receipt);
-    console.log(`\n💡 提示: 运行 vibe-carbon --web 可在浏览器中打开高清小票海报并保存为图片。`);
+    console.log(`\n💡 提示: 运行 token-carbon --web 可在浏览器中打开高清小票海报并保存为图片。`);
   } catch (err) {
     console.error(`\n❌ 执行失败: ${err.message}`);
     process.exit(1);

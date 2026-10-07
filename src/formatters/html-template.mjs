@@ -24,7 +24,7 @@ export function renderHtmlTemplate(data) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${t.header.storeName} — Vibe Carbon</title>
+  <title>${t.header.storeName} — Token Carbon</title>
   <style>
     :root {
       --bg:        #0d1117;
@@ -202,7 +202,7 @@ export function renderHtmlTemplate(data) {
     ${svg}
   </div>
 
-  <p class="page-footer">Vibe Carbon &mdash; numbers are estimates</p>
+  <p class="page-footer">Token Carbon &mdash; numbers are estimates</p>
 
   <script>
     const asciiText = ${JSON.stringify(ascii)};
@@ -213,7 +213,7 @@ export function renderHtmlTemplate(data) {
       const blob = new Blob([svgEl.outerHTML], { type: 'image/svg+xml;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url; a.download = 'vibe-carbon.svg'; a.click();
+      a.href = url; a.download = 'token-carbon.svg'; a.click();
       URL.revokeObjectURL(url);
     });
 
@@ -235,7 +235,7 @@ export function renderHtmlTemplate(data) {
         URL.revokeObjectURL(url);
         const a = document.createElement('a');
         a.href = canvas.toDataURL('image/png');
-        a.download = 'vibe-carbon.png'; a.click();
+        a.download = 'token-carbon.png'; a.click();
       };
       img.src = url;
     });
