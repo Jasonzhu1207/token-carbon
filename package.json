@@ -21,5 +21,20 @@
     "ai-tokens",
     "cli"
   ],
+  "author": "Jasonzhu1207",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jasonzhu1207/vibe-carbon.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Jasonzhu1207/vibe-carbon/issues"
+  },
+  "homepage": "https://github.com/Jasonzhu1207/vibe-carbon#readme",
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "README_EN.md"
+  ],
   "license": "MIT"
 }
