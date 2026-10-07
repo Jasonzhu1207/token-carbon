@@ -11,25 +11,25 @@ export default {
     dateTime: '打印时间',
     filterRange: '统计周期',
     cashier: '操作员',
-    cashierName: '键盘前发呆的你'
+    cashierName: '只会按 Enter 的你'
   },
   table: {
     item: '项目',
     qty: '用量',
     cost: '能耗折算',
-    inputPrompt: '输入 Prompt (Prefill 矩阵计算)',
-    outputCompletion: '输出 Completion (逐字自回归)',
-    cacheRead: 'KV Cache 命中读取 (羊毛折扣)',
-    cacheWrite: 'KV Cache 写入创建',
+    inputPrompt: '输入',
+    outputCompletion: '输出',
+    cacheRead: 'Cache 命中',
+    cacheWrite: 'Cache 写入',
     totalTokens: '合计有效消耗 Tokens'
   },
   physics: {
     sectionTitle: '--- 电网账单 ---',
     itEnergy: 'IT 芯片纯耗电',
-    pueEnergy: '设施总耗电 (含散热 PUE 1.2)',
-    jouleHeat: '释放焦耳热 (热力学第一定律)',
+    pueEnergy: '设施总耗电',
+    jouleHeat: '释放焦耳热',
     calories: '等效热量消耗',
-    carbonEmission: '碳排放当量 (混合电网 410g/kWh)'
+    carbonEmission: '碳排放当量'
   },
   equivalents: {
     sectionTitle: '--- 换算一下 ---',
@@ -86,7 +86,7 @@ export default {
   ],
   footer: {
     disclaimer: '',
-    slogan: '感谢光临赛博炼铁厂 · 请随手保存并嘲笑队友',
+    slogan: '截图发出去，你的队友谢谢你',
     webPrompt: '输入 --web 在浏览器中打开高清小票海报'
   }
 };

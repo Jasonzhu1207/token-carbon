@@ -11,25 +11,25 @@ export default {
     dateTime: 'PRINTED AT',
     filterRange: 'PERIOD',
     cashier: 'OPERATOR',
-    cashierName: 'You, Staring at the Cursor'
+    cashierName: 'You, Only Pressing Enter'
   },
   table: {
     item: 'ITEM',
     qty: 'TOKENS',
     cost: 'ENERGY',
-    inputPrompt: 'Input Prompt (Prefill Matrix Math)',
-    outputCompletion: 'Output Completion (Autoregressive)',
-    cacheRead: 'KV Cache Read Hit (VIP Discount)',
-    cacheWrite: 'KV Cache Write / Eviction',
+    inputPrompt: 'Input',
+    outputCompletion: 'Output',
+    cacheRead: 'Cache Hit',
+    cacheWrite: 'Cache Write',
     totalTokens: 'TOTAL EFFECTIVE COMPUTE TOKENS'
   },
   physics: {
     sectionTitle: '--- POWER BILL ---',
-    itEnergy: 'Bare IT Compute Energy',
-    pueEnergy: 'Facility Total Power (PUE 1.2)',
-    jouleHeat: 'Joule Heat Exhausted (1st Law)',
-    calories: 'Equivalent Heat (Food Calories)',
-    carbonEmission: 'Carbon Footprint (Grid 410g/kWh)'
+    itEnergy: 'Bare IT Compute',
+    pueEnergy: 'Facility Total Power',
+    jouleHeat: 'Joule Heat Exhausted',
+    calories: 'Equivalent Heat',
+    carbonEmission: 'Carbon Footprint'
   },
   equivalents: {
     sectionTitle: '--- IN OTHER UNITS ---',
@@ -86,7 +86,7 @@ export default {
   ],
   footer: {
     disclaimer: '',
-    slogan: 'THANK YOU FOR VIBING WITH US · PLEASE RECYCLE THIS THERMAL PAPER',
+    slogan: 'Share this. Your colleagues will love it.',
     webPrompt: 'Run with --web to launch the high-res browser receipt'
   }
 };
