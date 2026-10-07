@@ -1,0 +1,25 @@
+{
+  "name": "vibe-carbon",
+  "version": "1.0.0",
+  "description": "Geeky Vibe Coding Carbon Footprint & Thermal Receipt Generator",
+  "type": "module",
+  "main": "src/index.mjs",
+  "bin": {
+    "vibe-carbon": "./bin/vibe-carbon.mjs"
+  },
+  "scripts": {
+    "start": "node ./bin/vibe-carbon.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "keywords": [
+    "vibe-coding",
+    "carbon-footprint",
+    "receiptify",
+    "ai-tokens",
+    "cli"
+  ],
+  "license": "MIT"
+}
