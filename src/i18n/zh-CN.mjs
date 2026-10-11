@@ -100,7 +100,7 @@ export default {
   },
   leaderboard: {
     askJoin: '上排行榜吗？[Y/n] ',
-    disclosure: '上榜会用你的 GitHub 账号上传几个总数：全部历史和最近 30 天的 token 数、对话轮数、活跃天数，外加每个工具 (Codex、Claude Code 之类) 各自的 token 数和轮数，用来排“从夯到拉”。对话内容、路径、项目名都不传。每天 (UTC) 能交一次，之后再交会覆盖旧的，不累加。',
+    disclosure: '上榜会用你的 GitHub 账号上传几个总数：2026 年度和最近 30 天的 token 数、对话轮数、活跃天数，外加每个工具 (Codex、Claude Code 之类) 各自的 token 数和轮数。对话内容、路径、项目名都不传。每天 (UTC) 能交一次，之后再交会覆盖旧的，不累加。',
     askWeb: '在浏览器里看海报？[Y/n] ',
     loginWebTitle: '第一次上榜要用 GitHub 登录。不申请任何权限，只确认你是谁。',
     loginWebOpened: '  浏览器已经打开，点 Authorize 就行。',
@@ -118,7 +118,7 @@ export default {
     dryRunTitle: '--dry-run: 下面就是会上传的全部内容，这次不发送。',
     submitting: '提交中…',
     submitted: (login) => `${login} 已上榜。`,
-    rankLine: (all, d30, total) => `  总榜第 ${all ?? '?'} · 近 30 天第 ${d30 ?? '?'} · 共 ${total ?? '?'} 人`,
+    rankLine: (all, d30, total) => `  2026 年度第 ${all ?? '?'} · 近 30 天第 ${d30 ?? '?'} · 共 ${total ?? '?'} 人`,
     rankUnknown: (total) => `  榜上现在 ${total ?? '?'} 人，你的名次去网页上看。`,
     board: (url) => `  榜单: ${url}`,
     alreadyToday: '今天交过了，明天 (UTC) 再来。',

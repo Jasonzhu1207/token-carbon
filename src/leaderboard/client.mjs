@@ -4,7 +4,7 @@ import path from 'node:path';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { exec } from 'node:child_process';
-import { TimeFilter } from '../collectors/time-filter.mjs';
+import { DEFAULT_YEAR, TimeFilter } from '../collectors/time-filter.mjs';
 import { AGENT_KEYS } from './agents.mjs';
 
 /** GitHub OAuth App 的 Client ID 是公开信息; 设备码登录不需要 client_secret, 网页授权的 client_secret 只在 Worker 端。 */
@@ -200,7 +200,7 @@ const windowOf = (reg) => ({
   activeDays: reg.stats.activeDays
 });
 
-// 各工具的 token 数和轮数, 只含白名单里的工具名; 用来排"从夯到拉"
+// 各工具的 token 数和轮数, 只含白名单里的工具名
 const agentsOf = (reg) => {
   const out = {};
   for (const key of AGENT_KEYS) {
@@ -216,8 +216,15 @@ const agentsOf = (reg) => {
  * @param {import('../collectors/registry.mjs').CollectorRegistry} registry
  */
 export async function buildSubmission(data, registry) {
-  const allReg = data.registry.timeFilter.isAll ? data.registry : await registry.collectAll(new TimeFilter({ all: true }));
-  const d30Reg = await registry.collectAll(new TimeFilter({ days: 30 }));
+  // 载荷里的 "all" 窗口现在是 DEFAULT_YEAR 全年 (字段名沿用, 服务端按列存); d30 取最近 30 天, 并截在该年之内, 保证 d30 <= all
+  const yearStart = new Date(DEFAULT_YEAR, 0, 1, 0, 0, 0, 0);
+  const yearEnd = new Date(DEFAULT_YEAR, 11, 31, 23, 59, 59, 999);
+  const allReg = data.registry.timeFilter.label === `Year ${DEFAULT_YEAR}`
+    ? data.registry
+    : await registry.collectAll(new TimeFilter({ year: DEFAULT_YEAR }));
+  const end = new Date(Math.min(Date.now(), yearEnd.getTime()));
+  const since = new Date(Math.max(yearStart.getTime(), end.getTime() - 30 * 24 * 60 * 60 * 1000));
+  const d30Reg = await registry.collectAll(new TimeFilter({ since, until: end }));
   return {
     all: windowOf(allReg),
     d30: windowOf(d30Reg),

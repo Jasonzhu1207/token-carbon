@@ -137,7 +137,7 @@
   </header>
 
   <div class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-board="all" data-i="tabAll">全部历史</button>
+    <button role="tab" aria-selected="true" data-board="all" data-i="tabAll">2026 年度</button>
     <button role="tab" aria-selected="false" data-board="30d" data-i="tab30">最近 30 天</button>
     <button role="tab" aria-selected="false" data-board="tiers" data-i="tabTiers">从夯到拉</button>
   </div>
@@ -146,7 +146,7 @@
   <section id="tiers" hidden>
     <div class="tl-win" role="group">
       <button type="button" data-w="30d" aria-pressed="true" data-i="tab30">最近 30 天</button>
-      <button type="button" data-w="all" aria-pressed="false" data-i="tabAll">全部历史</button>
+      <button type="button" data-w="all" aria-pressed="false" data-i="tabAll">2026 年度</button>
     </div>
     <div class="tl" id="tl"></div>
     <p class="tl-note" id="tlNote"></p>
@@ -168,7 +168,7 @@
   const I18N = {
     zh: {
       title: 'VIBE CODING 碳排放榜', sub: '各自本机上报，服务端不核实',
-      tabAll: '全部历史', tab30: '最近 30 天', tabTiers: '从夯到拉',
+      tabAll: '2026 年度', tab30: '最近 30 天', tabTiers: '从夯到拉',
       tierNames: { hang: '夯', top: '顶级', ren: '人上人', npc: 'NPC', la: '拉完了' },
       tiersRule: '夯 ≥ 40% · 顶级 ≥ 20% · 人上人 ≥ 8% · NPC ≥ 2% · 剩下的拉完了',
       tiersNote: '按用过它的人数占比划档，不代表工具好坏。',
@@ -185,7 +185,7 @@
     },
     en: {
       title: 'VIBE CODING CARBON BOARD', sub: 'Self-reported. The server can\'t verify it.',
-      tabAll: 'All time', tab30: 'Last 30 days', tabTiers: 'Tier list',
+      tabAll: 'Year 2026', tab30: 'Last 30 days', tabTiers: 'Tier list',
       tierNames: { hang: 'S', top: 'A', ren: 'B', npc: 'C', la: 'F' },
       tiersRule: 'S ≥ 40% · A ≥ 20% · B ≥ 8% · C ≥ 2% · everything else F',
       tiersNote: 'Tiered by the share of people who use each tool. Not a quality ranking.',
