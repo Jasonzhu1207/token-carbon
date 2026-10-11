@@ -2,7 +2,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { runVibeCarbon, renderAsciiReceipt, renderSvgReceipt, startWebPreview } from '../src/index.mjs';
+import { runVibeCarbon, renderAsciiReceipt, renderSvgReceipt, startWebPreview, getI18n } from '../src/index.mjs';
+import { createPrompter, isInteractive, joinLeaderboard, logout } from '../src/leaderboard/flow.mjs';
+import { loadSession } from '../src/leaderboard/client.mjs';
 
 function parseArgs(args) {
   const options = {
@@ -17,6 +19,10 @@ function parseArgs(args) {
     exportPath: null,
     json: false,
     noColor: false,
+    submit: false,
+    noSubmit: false,
+    dryRun: false,
+    logout: false,
     help: false
   };
 
@@ -68,6 +74,14 @@ function parseArgs(args) {
       options.json = true;
     } else if (arg === '--no-color') {
       options.noColor = true;
+    } else if (arg === '--submit') {
+      options.submit = true;
+    } else if (arg === '--no-submit') {
+      options.noSubmit = true;
+    } else if (arg === '--dry-run') {
+      options.dryRun = true;
+    } else if (arg === '--logout') {
+      options.logout = true;
     } else if (arg === '--lang' || arg === '-l') {
       options.lang = args[++i];
     } else if (arg.startsWith('--lang=')) {
@@ -104,6 +118,13 @@ token-carbon - 程序员 Vibe Coding 碳排放结算与年度热敏小票生成�
   --no-color             禁用终端 ANSI 颜色输出
   -h, --help             查看帮助说明
 
+排行榜 (Leaderboard, 默认在交互终端结算后询问, 回车即同意):
+  --submit               不再询问, 直接参与排行榜 (首次需 GitHub 登录)
+  --no-submit            不询问也不上传, 保持完全本地
+  --dry-run              只显示将要上传的内容, 不发送
+  --logout               删除本地保存的排行榜登录会话
+  (管道、--json、--export、非交互环境下永远不会询问或上传)
+
 示例 (Examples):
   npx token-carbon
   npx token-carbon --days 7
@@ -117,6 +138,11 @@ async function main() {
 
   if (options.help) {
     showHelp();
+    process.exit(0);
+  }
+
+  if (options.logout) {
+    logout(getI18n(options.lang).t.leaderboard);
     process.exit(0);
   }
 
@@ -140,19 +166,46 @@ async function main() {
       }
     }
 
-    // 3. Web 预览模式
-    if (options.web) {
-      // 在进入 Web 前先在终端打印一份
-      const receipt = renderAsciiReceipt(data, { noColor: options.noColor });
-      console.log(receipt);
-      await startWebPreview(data, { port: options.port });
-      return;
-    }
-
-    // 4. 默认模式：终端 ANSI 字符小票
+    // 3/4. 终端小票 (--web 时随后进入 Web 预览)
     const receipt = renderAsciiReceipt(data, { noColor: options.noColor });
     console.log(receipt);
-    console.log(`\n💡 提示: 运行 token-carbon --web 可在浏览器中打开高清小票海报并保存为图片。`);
+
+    const t = data.i18n.t.leaderboard;
+    const interactive = isInteractive();
+
+    // --submit / --dry-run: 用户已显式表态, 无需询问 (非交互环境下只允许已登录的会话)
+    if (options.dryRun) {
+      await joinLeaderboard(data, { dryRun: true });
+    } else if (options.submit) {
+      if (!interactive && !loadSession()) {
+        console.log(`\n${t.nonInteractive}`);
+      } else {
+        await joinLeaderboard(data);
+      }
+    }
+
+    // 默认交互: 先问是否上榜, 再问是否打开 Web, 回车均为 yes
+    let wantWeb = options.web;
+    if (interactive && !options.noSubmit) {
+      const prompter = createPrompter();
+      try {
+        if (!options.submit && !options.dryRun) {
+          console.log(`\n${t.disclosure}`);
+          if (await prompter.confirm(t.askJoin)) await joinLeaderboard(data);
+        }
+        if (!options.web && !options.submit && !options.dryRun) {
+          wantWeb = await prompter.confirm(t.askWeb);
+        }
+      } finally {
+        prompter.close();
+      }
+    } else if (!options.web) {
+      console.log(`\n💡 ${data.i18n.t.footer.webPrompt}`);
+    }
+
+    if (wantWeb) {
+      await startWebPreview(data, { port: options.port });
+    }
   } catch (err) {
     console.error(`\n❌ 执行失败: ${err.message}`);
     process.exit(1);

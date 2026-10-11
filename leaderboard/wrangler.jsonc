@@ -1,0 +1,29 @@
+{
+  "name": "token-carbon",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-10-11",
+  "workers_dev": true,
+  "preview_urls": false,
+  // 静态页面(免费不限量)直接由 assets 提供, 只有 /api/* 才会唤醒 Worker, 消耗免费的 10 万次/天额度
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "token-carbon",
+      "database_id": "f9a0ad17-a151-459c-977e-eea810d3191c"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "CACHE",
+      "id": "39c7990538234e7ca418360f242995b3"
+    }
+  ],
+  // 每 10 分钟刷新一次榜单快照写入 KV (144 次/天); 提交后的刷新最多每 3 分钟一次 (<=480 次/天), 合计低于 KV 免费写入 1000 次/天
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "observability": { "enabled": true }
+}

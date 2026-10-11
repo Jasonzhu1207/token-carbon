@@ -88,5 +88,32 @@ export default {
     disclaimer: '',
     slogan: '截图发出去，你的队友谢谢你',
     webPrompt: '输入 --web 在浏览器中打开高清小票海报'
+  },
+  leaderboard: {
+    askJoin: '🏆 是否加入碳排放排行榜？[Y/n] ',
+    disclosure: '将以你的 GitHub 身份上传聚合数字: 全部历史 + 最近 30 天的 token 用量、对话轮数、活跃天数。不含对话内容、文件路径、项目名。每个 UTC 日最多提交一次，重复提交会覆盖而不是累加。',
+    askWeb: '🌐 是否在浏览器中打开高清小票海报？[Y/n] ',
+    loginTitle: '需要用 GitHub 登录一次才能上榜 (不申请任何权限，只用来确认你是谁):',
+    loginStep: (uri, code) => `  请在浏览器打开 ${uri} 并输入验证码: ${code}`,
+    loginWaiting: '  等待授权中… (按 Ctrl+C 取消)',
+    loginDone: (login) => `✅ 已登录为 ${login}`,
+    loginDenied: '❌ 你取消了授权，本次不上榜。',
+    loginExpired: '❌ 验证码已过期，请重新运行。',
+    loginFailed: (msg) => `❌ 登录失败: ${msg}`,
+    banned: '🚫 这个 GitHub 账号已被排行榜屏蔽。',
+    dryRunTitle: '--dry-run: 以下是将要上传的全部内容 (不会真正发送):',
+    submitting: '📡 正在提交…',
+    submitted: (login) => `✅ 提交成功，${login}!`,
+    rankLine: (all, d30, total) => `   总榜第 ${all ?? '?'} 名 · 近 30 天第 ${d30 ?? '?'} 名 · 共 ${total ?? '?'} 人上榜`,
+    rankUnknown: (total) => `   当前共 ${total ?? '?'} 人上榜，完整榜单见下方链接。`,
+    board: (url) => `   排行榜: ${url}`,
+    alreadyToday: 'ℹ️ 今天已经提交过了，榜单每个 UTC 日只收一次，明天再来。',
+    capacity: '⚠️ 排行榜今日提交已满，请明天再试。',
+    sessionExpired: '⚠️ 登录状态已失效，请重新运行并再次授权。',
+    failed: (code) => `❌ 提交失败 (${code})，小票不受影响。`,
+    networkFailed: (msg) => `❌ 无法连接排行榜服务: ${msg}`,
+    loggedOut: '已退出登录，本地会话已删除。',
+    notLoggedIn: '当前没有登录会话。',
+    nonInteractive: '非交互环境下需要先运行一次 token-carbon --submit 完成登录。'
   }
 };

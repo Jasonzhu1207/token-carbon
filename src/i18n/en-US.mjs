@@ -88,5 +88,32 @@ export default {
     disclaimer: '',
     slogan: 'Share this. Your colleagues will love it.',
     webPrompt: 'Run with --web to launch the high-res browser receipt'
+  },
+  leaderboard: {
+    askJoin: '🏆 Join the carbon leaderboard? [Y/n] ',
+    disclosure: 'Uploads aggregate numbers under your GitHub identity: all-time + last-30-day token usage, turn counts and active days. No conversation content, file paths or project names. One submission per UTC day; resubmitting overwrites, it does not accumulate.',
+    askWeb: '🌐 Open the high-res receipt poster in your browser? [Y/n] ',
+    loginTitle: 'Sign in with GitHub once to join (no permissions requested, it only proves who you are):',
+    loginStep: (uri, code) => `  Open ${uri} in your browser and enter the code: ${code}`,
+    loginWaiting: '  Waiting for authorization… (Ctrl+C to cancel)',
+    loginDone: (login) => `✅ Signed in as ${login}`,
+    loginDenied: '❌ Authorization denied, skipping the leaderboard this time.',
+    loginExpired: '❌ The code expired, please run again.',
+    loginFailed: (msg) => `❌ Sign-in failed: ${msg}`,
+    banned: '🚫 This GitHub account has been blocked from the leaderboard.',
+    dryRunTitle: '--dry-run: this is everything that would be uploaded (nothing is sent):',
+    submitting: '📡 Submitting…',
+    submitted: (login) => `✅ Submitted, ${login}!`,
+    rankLine: (all, d30, total) => `   All-time #${all ?? '?'} · Last 30 days #${d30 ?? '?'} · ${total ?? '?'} participants`,
+    rankUnknown: (total) => `   ${total ?? '?'} participants so far, see the full board below.`,
+    board: (url) => `   Leaderboard: ${url}`,
+    alreadyToday: 'ℹ️ Already submitted today. The board accepts one submission per UTC day, come back tomorrow.',
+    capacity: '⚠️ Today\'s submission capacity is full, please try again tomorrow.',
+    sessionExpired: '⚠️ Your sign-in is no longer valid, run again and re-authorize.',
+    failed: (code) => `❌ Submission failed (${code}); your receipt is unaffected.`,
+    networkFailed: (msg) => `❌ Cannot reach the leaderboard service: ${msg}`,
+    loggedOut: 'Signed out, the local session was deleted.',
+    notLoggedIn: 'No local session found.',
+    nonInteractive: 'In a non-interactive environment, run token-carbon --submit once interactively to sign in first.'
   }
 };
