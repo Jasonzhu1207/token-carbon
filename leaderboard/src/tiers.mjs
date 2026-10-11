@@ -1,12 +1,12 @@
 /**
- * 工具"从夯到拉"榜: 按用过它的人数占比划档, 不看 token 总量 (少数重度用户会把总量带偏, 也容易刷)。
+ * 工具人气榜 (tier list 形式): 按用过它的人数占比划档, 不看 token 总量 (少数重度用户会把总量带偏, 也容易刷)。
  * 聚合全部交给 D1 的 json_extract 一次扫表完成, Worker 里不解析任何用户行 (免费版 CPU 只有 10ms)。
  */
 import { AGENT_KEYS } from '../../src/leaderboard/agents.mjs';
 
 export const TIER_IDS = ['hang', 'top', 'ren', 'npc', 'la'];
 
-// 占"该窗口内用过任一工具的人数"的最低比例; 都不够就是 la
+// 占"该窗口内用过任一工具的人数"的最低比例; 都不够就是 la (页面上叫"冷门"/D)
 const TIER_MIN_SHARE = [['hang', 0.4], ['top', 0.2], ['ren', 0.08], ['npc', 0.02]];
 
 // 榜单窗口 -> 上传载荷里的窗口名

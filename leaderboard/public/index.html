@@ -36,6 +36,13 @@
   .slip::before { top: -7px; background: conic-gradient(from -45deg at bottom, #0000, var(--paper) 1deg 89deg, #0000 90deg) 50% 0 / 16px 100%; }
   .slip::after { bottom: -7px; background: conic-gradient(from 135deg at top, #0000, var(--paper) 1deg 89deg, #0000 90deg) 50% 0 / 16px 100%; }
 
+  .lang {
+    all: unset; cursor: pointer; position: absolute; top: 12px; right: 14px; padding: 0 2px;
+    font-size: 12px; color: var(--dim); border-bottom: 1px dotted var(--rule);
+  }
+  .lang:hover { color: var(--ink); }
+  .lang:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
   header { text-align: center; padding-bottom: 14px; border-bottom: 3px double var(--rule); }
   h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: .08em; }
   header p { margin: 4px 0 0; color: var(--dim); font-size: 12px; }
@@ -84,7 +91,7 @@
   .join p { margin: 0; color: var(--dim); font-size: 12px; }
   .join a { color: inherit; }
 
-  /* 从夯到拉: 故意跟小票的暖灰纸感撞色, 像从短视频里截出来的那张图 */
+  /* 工具榜: 故意跟小票的暖灰纸感撞色, 做成 tier list 那种粗黑边彩色分档 */
   .tl-win { display: flex; gap: 8px; margin: 14px 0 14px; }
   .tl-win button {
     all: unset; cursor: pointer; padding: 1px 10px; border: 2px solid var(--ink);
@@ -100,7 +107,7 @@
     display: grid; place-items: center; padding: 6px; color: #111; text-align: center;
     font: 900 24px/1.1 "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
   }
-  .tl-hang .tl-lab { background: #e11d2e; font-size: 38px; }
+  .tl-hang .tl-lab { background: #e11d2e; font-size: 32px; }
   .tl-top .tl-lab { background: #f5b301; }
   .tl-ren .tl-lab { background: #fff200; }
   .tl-npc .tl-lab { background: #fbe8c4; }
@@ -125,12 +132,13 @@
   @media (max-width: 420px) {
     .slip { padding: 32px 18px 28px; }
     .tl-row { grid-template-columns: 72px 1fr; }
-    .tl-hang .tl-lab { font-size: 32px; }
+    .tl-hang .tl-lab { font-size: 28px; }
   }
 </style>
 </head>
 <body>
 <main class="slip">
+  <button type="button" class="lang" id="lang" aria-label="Language"></button>
   <header>
     <h1 data-i="title">VIBE CODING 碳排放榜</h1>
     <p data-i="sub">各自本机上报，服务端不核实</p>
@@ -139,7 +147,7 @@
   <div class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-board="all" data-i="tabAll">2026 年度</button>
     <button role="tab" aria-selected="false" data-board="30d" data-i="tab30">最近 30 天</button>
-    <button role="tab" aria-selected="false" data-board="tiers" data-i="tabTiers">从夯到拉</button>
+    <button role="tab" aria-selected="false" data-board="tiers" data-i="tabTiers">工具人气榜</button>
   </div>
 
   <ol id="rows"></ol>
@@ -168,13 +176,13 @@
   const I18N = {
     zh: {
       title: 'VIBE CODING 碳排放榜', sub: '各自本机上报，服务端不核实',
-      tabAll: '2026 年度', tab30: '最近 30 天', tabTiers: '从夯到拉',
-      tierNames: { hang: '夯', top: '顶级', ren: '人上人', npc: 'NPC', la: '拉完了' },
-      tiersRule: '夯 ≥ 40% · 顶级 ≥ 20% · 人上人 ≥ 8% · NPC ≥ 2% · 剩下的拉完了',
-      tiersNote: '按用过它的人数占比划档，不代表工具好坏。',
+      tabAll: '2026 年度', tab30: '最近 30 天', tabTiers: '工具人气榜',
+      tierNames: { hang: '顶流', top: '主流', ren: '常见', npc: '小众', la: '冷门' },
+      tiersRule: '顶流 ≥ 40% · 主流 ≥ 20% · 常见 ≥ 8% · 小众 ≥ 2% · 其余冷门',
+      tiersNote: '按上榜的人里有多少人用过它来分档，只看人气，不代表好坏。',
       tiersScope: '只统计 token-carbon 读得到的 5 款，Cursor、Copilot 这类读不到，不在里面。',
       tiersSample: (n) => `样本 ${n} 人。`, tiersSmall: '人还很少，当个乐子看。',
-      tiersEmpty: '还没人交过各工具的数据，这张表是空的。',
+      tiersEmpty: '还没人交过各工具的数据，这里是空的。',
       tiersTip: (users, tokens, turns) => `${users} 人用 · 共 ${tokens} tokens · ${turns} 轮`,
       people: (n) => `${n} 人`, totalAll: (n) => `共 ${n} 人`,
       joinTitle: '怎么上榜',
@@ -185,10 +193,10 @@
     },
     en: {
       title: 'VIBE CODING CARBON BOARD', sub: 'Self-reported. The server can\'t verify it.',
-      tabAll: 'Year 2026', tab30: 'Last 30 days', tabTiers: 'Tier list',
-      tierNames: { hang: 'S', top: 'A', ren: 'B', npc: 'C', la: 'F' },
-      tiersRule: 'S ≥ 40% · A ≥ 20% · B ≥ 8% · C ≥ 2% · everything else F',
-      tiersNote: 'Tiered by the share of people who use each tool. Not a quality ranking.',
+      tabAll: 'Year 2026', tab30: 'Last 30 days', tabTiers: 'Tool popularity',
+      tierNames: { hang: 'S', top: 'A', ren: 'B', npc: 'C', la: 'D' },
+      tiersRule: 'S ≥ 40% · A ≥ 20% · B ≥ 8% · C ≥ 2% · everything else D',
+      tiersNote: 'Tiered by the share of people on the board who use each tool. Popularity only, not quality.',
       tiersScope: 'Only the 5 tools token-carbon can read. Cursor, Copilot and the like aren\'t in here.',
       tiersSample: (n) => `${n} people in the sample.`, tiersSmall: 'That\'s small. Take it as a joke.',
       tiersEmpty: 'Nobody has uploaded per-tool numbers yet, so this chart is empty.',
@@ -201,11 +209,19 @@
       sub1: (tok, kg, days) => `${tok} tokens · ${kg} kg CO₂e · ${days} active days`
     }
   };
-  const lang = /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
-  const L = I18N[lang];
-  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-  document.title = lang === 'zh' ? 'Token Carbon 碳排放榜' : 'Token Carbon Board';
-  for (const el of document.querySelectorAll('[data-i]')) el.textContent = L[el.dataset.i];
+  // 语言: 用户手动选过就用选的, 否则跟浏览器语言; 右上角可切换
+  const stored = (() => { try { return localStorage.getItem('tc-lang'); } catch { return null; } })();
+  let lang = stored === 'zh' || stored === 'en' ? stored : /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
+  let L = I18N[lang];
+  const langBtn = document.getElementById('lang');
+  function applyLang() {
+    L = I18N[lang];
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    document.title = lang === 'zh' ? 'Token Carbon 碳排放榜' : 'Token Carbon Board';
+    for (const n of document.querySelectorAll('[data-i]')) n.textContent = L[n.dataset.i];
+    langBtn.textContent = lang === 'zh' ? 'English' : '中文';
+  }
+  applyLang();
 
   const rowsEl = document.getElementById('rows');
   const noteEl = document.getElementById('note');
@@ -340,6 +356,12 @@
       if (snapshot) renderTiers();
     });
   }
+  langBtn.addEventListener('click', () => {
+    lang = lang === 'zh' ? 'en' : 'zh';
+    try { localStorage.setItem('tc-lang', lang); } catch {}
+    applyLang();
+    if (snapshot) select(current);
+  });
   init();
 })();
 </script>
