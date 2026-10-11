@@ -83,6 +83,7 @@ export function renderHtmlTemplate(data) {
   <div class="actions">
     <button class="btn btn-main" id="btnPng">${w.save}</button>
     <button class="btn" id="btnSvg">${w.svg}</button>
+    <button class="btn" id="btnCopyImg"><span id="btnCopyImgLabel">${w.copyImg}</span></button>
     <button class="btn" id="btnCopy"><span id="btnCopyLabel">${w.copy}</span></button>
     <button class="btn" id="btnLang">${w.switchLang}</button>
   </div>
@@ -102,37 +103,67 @@ export function renderHtmlTemplate(data) {
       URL.revokeObjectURL(url);
     });
 
-    // Save PNG (2× hi-dpi)
-    document.getElementById('btnPng').addEventListener('click', () => {
-      const svgEl = document.querySelector('#receiptContainer svg');
-      const svgData = new XMLSerializer().serializeToString(svgEl);
-      const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const img = new Image();
-      img.onload = () => {
-        const scale = 2;
-        const canvas = document.createElement('canvas');
-        const w = svgEl.viewBox?.baseVal?.width  || parseFloat(svgEl.getAttribute('width'))  || 480;
-        const h = svgEl.viewBox?.baseVal?.height || parseFloat(svgEl.getAttribute('height')) || 900;
-        canvas.width = w * scale; canvas.height = h * scale;
-        const ctx = canvas.getContext('2d');
-        ctx.scale(scale, scale); ctx.drawImage(img, 0, 0);
-        URL.revokeObjectURL(url);
+    // Rasterize the receipt SVG to a PNG blob (2× hi-dpi); shared by Save PNG and Copy image
+    function renderPngBlob() {
+      return new Promise((resolve, reject) => {
+        const svgEl = document.querySelector('#receiptContainer svg');
+        const svgData = new XMLSerializer().serializeToString(svgEl);
+        const url = URL.createObjectURL(new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' }));
+        const img = new Image();
+        img.onload = () => {
+          const scale = 2;
+          const canvas = document.createElement('canvas');
+          const w = svgEl.viewBox?.baseVal?.width  || parseFloat(svgEl.getAttribute('width'))  || 480;
+          const h = svgEl.viewBox?.baseVal?.height || parseFloat(svgEl.getAttribute('height')) || 900;
+          canvas.width = w * scale; canvas.height = h * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.scale(scale, scale); ctx.drawImage(img, 0, 0);
+          URL.revokeObjectURL(url);
+          canvas.toBlob((png) => (png ? resolve(png) : reject(new Error('toBlob'))), 'image/png');
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('svg')); };
+        img.src = url;
+      });
+    }
+
+    // Save PNG
+    document.getElementById('btnPng').addEventListener('click', async () => {
+      try {
+        const url = URL.createObjectURL(await renderPngBlob());
         const a = document.createElement('a');
-        a.href = canvas.toDataURL('image/png');
-        a.download = 'token-carbon.png'; a.click();
-      };
-      img.src = url;
+        a.href = url; a.download = 'token-carbon.png'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch {}
     });
 
-    // Copy ASCII text with transient label feedback
+    // Transient label feedback on a copy button
+    const flashTimers = {};
+    function flash(id, msg) {
+      const lbl = document.getElementById(id);
+      if (!(id in flashTimers)) flashTimers[id] = { orig: lbl.textContent, timer: 0 };
+      const st = flashTimers[id];
+      clearTimeout(st.timer);
+      lbl.textContent = msg;
+      st.timer = setTimeout(() => { lbl.textContent = st.orig; }, 1800);
+    }
+
+    // Copy the receipt as an image. The blob is passed as a promise so the clipboard write
+    // starts inside the click gesture (Safari requires it); needs a secure context (localhost is).
+    document.getElementById('btnCopyImg').addEventListener('click', async () => {
+      try {
+        if (!navigator.clipboard || !window.ClipboardItem) throw new Error('unsupported');
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': renderPngBlob() })]);
+        flash('btnCopyImgLabel', ${JSON.stringify(w.copied)});
+      } catch {
+        flash('btnCopyImgLabel', ${JSON.stringify(w.copyFailed)});
+      }
+    });
+
+    // Copy ASCII text
     document.getElementById('btnCopy').addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(asciiText);
-        const lbl = document.getElementById('btnCopyLabel');
-        const orig = lbl.textContent;
-        lbl.textContent = ${JSON.stringify(w.copied)};
-        setTimeout(() => { lbl.textContent = orig; }, 1800);
+        flash('btnCopyLabel', ${JSON.stringify(w.copied)});
       } catch {}
     });
 
