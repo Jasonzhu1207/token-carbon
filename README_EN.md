@@ -10,21 +10,29 @@ Turns the token usage of your local AI coding tools into kWh and CO2, and prints
              VIBE CODING CARBON FOOTPRINT
 ======================================================
 
-ORDER #:                                   VC-EDF3D9A0
+ORDER #:                                   VC-EE56D489
 PERIOD:                                      Year 2026
+PRINTED:                           2026-10-11 10:58:17
+CASHIER:                                your Enter key
 ------------------------------------------------------
 ITEM                               TOKENS      ENERGY
 ------------------------------------------------------
-Input                         322,922,428  161.46 kWh
-Output                         22,291,553   66.87 kWh
-Cache Hit                   3,646,967,171  291.76 kWh
-Cache Write                     2,321,673    1.28 kWh
+Input                         324,799,226  162.40 kWh
+Output                         22,423,993   67.27 kWh
+Cache read                  3,651,444,694  292.12 kWh
+Cache write                     5,775,038    3.18 kWh
 ------------------------------------------------------
-TOTAL EFFECTIVE COMPUTE TOKENS    3,992,181,152 TOKENS
+TOTAL                             3,998,667,913 TOKENS
 
                   --- POWER BILL ---
-Facility Total Power                       625.644 kWh
-Carbon Footprint                       256.514 kg CO2e
+IT load                                    524.963 kWh
+Facility total (incl. cooling)             629.956 kWh
+Waste heat                                  2267.84 MJ
+In food calories                         542027.5 kcal
+Carbon                                 258.282 kg CO2e
+
+                --- IN OTHER UNITS ---
+· Water boiled (1.5 L):                 4064.2 kettles
 ...
 ```
 
@@ -60,7 +68,7 @@ Messages recorded by more than one tool are de-duplicated.
 | `-d, --days <N>` | Last N days |
 | `--since <date>` / `--until <date>` | Date range, YYYY-MM-DD |
 | `-y, --year <YYYY>` | A specific year |
-| `-w, --web` | Local web preview |
+| `-w, --web` | Open the poster in a browser, save as PNG / SVG |
 | `--export <file>` | Export SVG |
 | `--json` | Print JSON |
 | `-l, --lang <zh\|en>` | Language, follows the system by default |
@@ -86,17 +94,17 @@ The real figure depends on the model, the data center and its power mix, and can
 
 ## Leaderboard
 
-The board is at https://token-carbon.jasonzhu081207.workers.dev . It is **optional**, and nothing is uploaded by default.
+The board is at https://token-carbon.jasonzhu081207.workers.dev . It's **optional**, and nothing is uploaded without asking first.
 
-In an interactive terminal, after the receipt you get two questions, and pressing Enter means yes: join the leaderboard, and open the web poster.
+In an interactive terminal the receipt is followed by two prompts: join the leaderboard, and open the poster in a browser. Enter means yes to both.
 
-- The first time, you sign in with GitHub in the browser: the terminal opens a page, you click Authorize and go back. No code to copy. No permissions are requested; it only proves who you are. The GitHub token is used once on the server to look up your username, then discarded. It is never stored and never sent to your machine.
-- Over SSH, in CI, on a machine without a display, or if the browser sign-in fails or times out, it falls back to device-code login automatically (enter the code shown in the terminal at github.com/login/device). `--device` forces it.
-- The only file written locally is `~/.token-carbon/session.json`, a signed session issued by the service, valid for one year, good only for submitting your own numbers. `--logout` deletes it.
-- Only aggregates are uploaded, in two groups (all time and last 30 days): input, output and cache read/write token counts, number of turns, active days. No conversation content, file paths, project names or model names. `--dry-run` prints exactly what would be sent, without sending it.
-- One submission per account per UTC day. Resubmitting overwrites, it does not add up.
-- The numbers are self-reported and the server cannot verify them. Obvious fakes are removed by hand and the account is banned.
-- With pipes, CI, `--json` or `--export` it never asks and never uploads. `--no-submit` keeps everything local.
+- The first time, you sign in with GitHub in the browser: the terminal opens a page, you click Authorize and go back. No code to copy. No permissions are requested; it only checks who you are. The GitHub token is used once on the server to look up your username, then thrown away. It's never stored and never sent to your machine.
+- Over SSH, on a machine without a display, or if browser sign-in fails or times out, it falls back to a device code automatically (open github.com/login/device and enter the code shown in the terminal). `--device` forces it. In this mode the GitHub token passes through your machine on its way to the service and is not saved locally.
+- The only file written locally is `~/.token-carbon/session.json`, a signed session issued by the service, valid for one year, good only for submitting your own numbers. `--logout` deletes it; numbers already on the board stay there.
+- Only a few totals are uploaded, in two groups (all time and last 30 days): input, output and cache read/write token counts, number of turns, active days. No conversations, file paths, project names or model names. `--dry-run` prints exactly what would be sent, without sending it.
+- One submission per account per UTC day. A later one replaces your previous numbers instead of adding to them.
+- The numbers are self-reported and the server can't verify them. Obvious fakes get removed by hand and the account banned.
+- With pipes, CI, `--json` or `--export` it never asks, and nothing is uploaded unless you pass `--submit`. `--no-submit` keeps everything local.
 
 The backend is Cloudflare Workers + D1 + KV, in [leaderboard/](leaderboard/), and fits in the free tier. To run your own: create a GitHub OAuth App (callback URL `https://<your-domain>/api/auth/callback`, Enable Device Flow), put its client ID in [src/leaderboard/client.mjs](src/leaderboard/client.mjs) and [leaderboard/wrangler.jsonc](leaderboard/wrangler.jsonc), store the secrets with `wrangler secret put GITHUB_CLIENT_SECRET` and `wrangler secret put SESSION_SECRET`, and set the `TOKEN_CARBON_API` environment variable to point at your service.
 

@@ -132,8 +132,8 @@ export async function webLogin(onStart, { timeoutMs = 5 * 60 * 1000 } = {}) {
       const ticket = u.searchParams.get('ticket');
       const error = u.searchParams.get('error');
       const send = (ok, msg) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(callbackPage(ok, msg));
-      if (ticket) { send(true, 'Signed in. You can close this tab and go back to the terminal. / 登录成功，可以关闭此页面回到终端。'); resolve({ ticket }); }
-      else { send(false, 'Sign-in was not completed. / 登录未完成。'); reject(new Error(error === 'access_denied' ? 'access_denied' : error === 'banned' ? 'banned' : 'web_login_failed')); }
+      if (ticket) { send(true, '登录好了，回终端吧，这个页面可以关了。<br>Signed in. Head back to the terminal; you can close this tab.'); resolve({ ticket }); }
+      else { send(false, '没登录上，回终端看看提示。<br>Sign-in didn\'t finish. Check the terminal.'); reject(new Error(error === 'access_denied' ? 'access_denied' : error === 'banned' ? 'banned' : 'web_login_failed')); }
     });
     server.once('error', reject);
   });

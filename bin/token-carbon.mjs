@@ -99,35 +99,35 @@ function parseArgs(args) {
 
 function showHelp() {
   console.log(`
-token-carbon - 程序员 Vibe Coding 碳排放结算与年度热敏小票生成器
+token-carbon - 把 AI 编程工具的 token 用量折成电和碳，打成一张小票
 
-使用方法 (Usage):
+用法 (Usage):
   token-carbon [选项]
 
-时间过滤 (Time Filters):
-  (默认)                 当前年度 (当年 1月1日至今)
-  -a, --all              统计全部历史会话
-  -d, --days <N>         统计最近 N 天 (例如 --days 30)
-  --since <YYYY-MM-DD>   指定起始日期
-  --until <YYYY-MM-DD>   指定截止日期
-  -y, --year <YYYY>      指定特定年份 (例如 --year 2026)
+时间范围 (Period):
+  (默认)                 今年 1 月 1 日到现在
+  -a, --all              全部历史
+  -d, --days <N>         最近 N 天
+  --since <YYYY-MM-DD>   起始日期
+  --until <YYYY-MM-DD>   截止日期
+  -y, --year <YYYY>      某一年
 
-输出与交互 (Output & Modes):
-  (默认)                 终端 ANSI 字符热敏小票
-  -w, --web              一键启动轻量本地 Web 预览并调起浏览器
-  --export, --svg <路径> 导出高分辨率矢量 SVG 小票图片
-  --json                 输出结构化 JSON 数据 (供脚本二次管道消费)
-  -l, --lang <zh|en>     设置小票语言 (默认自动匹配系统语言)
-  --no-color             禁用终端 ANSI 颜色输出
-  -h, --help             查看帮助说明
+输出 (Output):
+  (默认)                 在终端打印小票
+  -w, --web              在浏览器里看海报，可存 PNG / SVG
+  --export, --svg <路径> 导出 SVG
+  --json                 输出 JSON
+  -l, --lang <zh|en>     语言，默认跟随系统
+  --no-color             不要颜色
+  -h, --help             显示这段帮助
 
-排行榜 (Leaderboard, 默认在交互终端结算后询问, 回车即同意):
-  --submit               不再询问, 直接参与排行榜 (首次需 GitHub 登录)
-  --no-submit            不询问也不上传, 保持完全本地
-  --dry-run              只显示将要上传的内容, 不发送
-  --device               登录时使用设备码而不是网页授权 (SSH/远程环境会自动使用)
-  --logout               删除本地保存的排行榜登录会话
-  (管道、--json、--export、非交互环境下永远不会询问或上传)
+排行榜 (Leaderboard，交互终端里打印完会问一句，回车就是同意):
+  --submit               不问，直接上榜 (第一次要 GitHub 登录)
+  --no-submit            不问，也不上传
+  --dry-run              只看会上传什么，不发送
+  --device               用验证码登录 (SSH、无图形界面时默认就是这个)
+  --logout               退出登录，删掉本地会话 (榜上的数字不受影响)
+  (管道、--json、--export 下不会问；不加 --submit 就不会上传)
 
 示例 (Examples):
   npx token-carbon
@@ -164,7 +164,7 @@ async function main() {
       const svg = renderSvgReceipt(data);
       const absPath = path.resolve(process.cwd(), options.exportPath);
       fs.writeFileSync(absPath, svg, 'utf8');
-      console.log(`\n✅ 矢量小票已成功导出至: ${absPath}`);
+      console.log(`\n${data.i18n.t.cli.exported(absPath)}`);
       if (!options.web) {
         process.exit(0);
       }
@@ -204,14 +204,14 @@ async function main() {
         prompter.close();
       }
     } else if (!options.web) {
-      console.log(`\n💡 ${data.i18n.t.footer.webPrompt}`);
+      console.log(`\n${data.i18n.t.footer.webPrompt}`);
     }
 
     if (wantWeb) {
       await startWebPreview(data, { port: options.port });
     }
   } catch (err) {
-    console.error(`\n❌ 执行失败: ${err.message}`);
+    console.error(`\n${getI18n(options.lang).t.cli.failed(err.message)}`);
     process.exit(1);
   }
 }

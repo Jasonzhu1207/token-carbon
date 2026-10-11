@@ -1,3 +1,5 @@
+import { wrapText } from './ascii-receipt.mjs';
+
 /**
  * 矢量 SVG 热敏小票生成器
  * 纯原生矢量渲染，Receiptify 等宽复古热敏纸风格，可无损缩放保存或转 PNG。
@@ -37,7 +39,7 @@ export function renderSvgReceipt(data) {
 
   // Header
   addRow('center', { text: t.header.storeName, size: 18, weight: 'bold', gap: 24 });
-  addRow('center', { text: t.header.storeBranch, size: 12, fill: '#666', gap: 20 });
+  if (t.header.storeBranch) addRow('center', { text: t.header.storeBranch, size: 12, fill: '#666', gap: 20 });
   addRow('divider', { style: 'double', gap: 18 });
 
   const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
@@ -61,10 +63,10 @@ export function renderSvgReceipt(data) {
   const outWh = (physics.tokens.output * 3.0) / 1000;
   const cReadWh = (physics.tokens.cacheRead * 0.08) / 1000;
 
-  addRow('twoEnds', { left: `Input (${fmtTok(physics.tokens.uncachedInput)})`, right: fmtWh(inWh), size: 12, gap: 18 });
-  addRow('twoEnds', { left: `Output (${fmtTok(physics.tokens.output)})`, right: fmtWh(outWh), size: 12, gap: 18 });
+  addRow('twoEnds', { left: `${t.table.inputPrompt} (${fmtTok(physics.tokens.uncachedInput)})`, right: fmtWh(inWh), size: 12, gap: 18 });
+  addRow('twoEnds', { left: `${t.table.outputCompletion} (${fmtTok(physics.tokens.output)})`, right: fmtWh(outWh), size: 12, gap: 18 });
   if (physics.tokens.cacheRead > 0) {
-    addRow('twoEnds', { left: `Cache Read (${fmtTok(physics.tokens.cacheRead)})`, right: fmtWh(cReadWh), size: 12, gap: 18 });
+    addRow('twoEnds', { left: `${t.table.cacheRead} (${fmtTok(physics.tokens.cacheRead)})`, right: fmtWh(cReadWh), size: 12, gap: 18 });
   }
   addRow('divider', { style: 'dash', gap: 18 });
   addRow('twoEnds', { left: t.table.totalTokens, right: `${fmtTok(physics.tokens.total)} TOK`, size: 13, weight: 'bold', gap: 24 });
@@ -78,12 +80,12 @@ export function renderSvgReceipt(data) {
 
   // Equivalents section
   addRow('center', { text: t.equivalents.sectionTitle, size: 13, weight: 'bold', fill: '#d97706', gap: 20 });
-  addRow('twoEnds', { left: `· ${t.equivalents.kettles}:`, right: `${equivalents.kettles.formatted} ${lang === 'zh' ? '壶' : 'pots'}`, size: 12, gap: 18 });
+  addRow('twoEnds', { left: `· ${t.equivalents.kettles}:`, right: `${equivalents.kettles.formatted} ${t.equivalents.units.kettles}`, size: 12, gap: 18 });
   addRow('twoEnds', { left: `· ${t.equivalents.carTrip}:`, right: `${equivalents.carKm.formatted} km`, size: 12, gap: 18 });
   addRow('twoEnds', { left: `· ${t.equivalents.a320Whole}:`, right: equivalents.a320.formattedWhole, size: 12, gap: 18 });
   addRow('twoEnds', { left: `· ${t.equivalents.a320Passenger}:`, right: equivalents.a320.formattedPassenger, size: 12, gap: 18 });
-  addRow('twoEnds', { left: `· ${t.equivalents.treeAbsorption}:`, right: `${equivalents.trees.formattedYears} ${lang === 'zh' ? '棵·年' : 'trees·yr'}`, size: 12, gap: 18 });
-  addRow('twoEnds', { left: `· ${t.equivalents.phoneCharges}:`, right: `${equivalents.phoneCharges.formatted} ${lang === 'zh' ? '次' : 'times'}`, size: 12, gap: 18 });
+  addRow('twoEnds', { left: `· ${t.equivalents.treeAbsorption}:`, right: `${equivalents.trees.formattedYears} ${t.equivalents.units.treeYears}`, size: 12, gap: 18 });
+  addRow('twoEnds', { left: `· ${t.equivalents.phoneCharges}:`, right: `${equivalents.phoneCharges.formatted} ${t.equivalents.units.charges}`, size: 12, gap: 18 });
   if (equivalents.savings.kwh > 0) {
     addRow('twoEnds', { left: `· ${t.equivalents.cacheSaved}:`, right: `${equivalents.savings.formattedKwh} kWh`, size: 12, fill: '#16a34a', gap: 18 });
   }
@@ -113,22 +115,8 @@ export function renderSvgReceipt(data) {
   addRow('divider', { style: 'dash', gap: 18 });
   addRow('center', { text: `[ ${chosenVerdict.title} ]`, size: 14, weight: 'bold', fill: '#b45309', gap: 22 });
 
-  // 自动折行，保证单行视觉宽度不超过 38，不超出 480px 纸张边界
-  const comment = chosenVerdict.comment;
-  const commentLines = [];
-  let curComment = '';
-  for (const char of comment) {
-    let curW = 0;
-    for (const c of curComment) curW += c.charCodeAt(0) > 127 ? 2 : 1;
-    const charW = char.charCodeAt(0) > 127 ? 2 : 1;
-    if (curW + charW > 38) {
-      commentLines.push(curComment);
-      curComment = char;
-    } else {
-      curComment += char;
-    }
-  }
-  if (curComment) commentLines.push(curComment);
+  // 单行视觉宽度不超过 38，不超出 480px 纸张边界
+  const commentLines = wrapText(chosenVerdict.comment, 38, (s) => [...s].reduce((w, c) => w + (c.charCodeAt(0) > 127 ? 2 : 1), 0));
 
   for (let i = 0; i < commentLines.length; i++) {
     const isLast = i === commentLines.length - 1;
@@ -141,7 +129,7 @@ export function renderSvgReceipt(data) {
   addRow('barcode', { orderId, gap: 32 });
 
   // Mandatory footer
-  addRow('center', { text: `* ${t.footer.disclaimer} *`, size: 12, weight: 'bold', fill: '#111', gap: 20 });
+  if (t.footer.disclaimer) addRow('center', { text: `* ${t.footer.disclaimer} *`, size: 12, weight: 'bold', fill: '#111', gap: 20 });
   addRow('center', { text: t.footer.slogan, size: 10, fill: '#777', gap: 20 });
 
   const totalHeight = currentY + 30;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Token Carbon 碳排放榜</title>
-<meta name="description" content="Vibe Coding 碳排放榜。数字由用户本机自报，未经核实。">
+<meta name="description" content="谁的 AI 编程最费电。数字由各自本机上报，服务端不核实。">
 <style>
   :root {
     --desk: #e7e3da;
@@ -91,7 +91,7 @@
 <main class="slip">
   <header>
     <h1 data-i="title">VIBE CODING 碳排放榜</h1>
-    <p data-i="sub">自报数据，未经核实，仅供自嘲</p>
+    <p data-i="sub">各自本机上报，服务端不核实</p>
   </header>
 
   <div class="tabs" role="tablist">
@@ -107,7 +107,7 @@
   <section class="join">
     <h2 data-i="joinTitle">怎么上榜</h2>
     <pre>$ npx token-carbon</pre>
-    <p data-i="joinBody">结算后按提示用 GitHub 登录。只上传聚合数字，不含对话、路径和项目名。每个 UTC 日最多提交一次，重复提交覆盖而不是累加。</p>
+    <p data-i="joinBody">打印完小票按回车，用 GitHub 登录一下。只传几个总数，对话、路径、项目名都不传。每天 (UTC) 能交一次，之后再交会覆盖旧的，不累加。</p>
   </section>
 </main>
 
@@ -116,21 +116,21 @@
   const CARBON_G_PER_KWH = 410; // 与 CLI 的 physics.mjs 保持一致
   const I18N = {
     zh: {
-      title: 'VIBE CODING 碳排放榜', sub: '自报数据，未经核实，仅供自嘲',
+      title: 'VIBE CODING 碳排放榜', sub: '各自本机上报，服务端不核实',
       tabAll: '全部历史', tab30: '最近 30 天',
       joinTitle: '怎么上榜',
-      joinBody: '结算后按提示用 GitHub 登录。只上传聚合数字，不含对话、路径和项目名。每个 UTC 日最多提交一次，重复提交覆盖而不是累加。',
-      loading: '加载中', empty: '还没有人上榜', failed: '榜单暂时加载失败，稍后再试',
-      total: (n, shown) => `共 ${n} 人，显示前 ${shown} 名`, updated: (s) => `更新 ${s}`,
+      joinBody: '打印完小票按回车，用 GitHub 登录一下。只传几个总数，对话、路径、项目名都不传。每天 (UTC) 能交一次，之后再交会覆盖旧的，不累加。',
+      loading: '加载中…', empty: '榜上还没人', failed: '榜单没加载出来，过会儿再试',
+      total: (n, shown) => `共 ${n} 人，这里列前 ${shown}`, updated: (s) => `更新 ${s}`,
       sub1: (tok, kg, days) => `${tok} tokens · ${kg} kg CO₂e · 活跃 ${days} 天`
     },
     en: {
-      title: 'VIBE CODING CARBON BOARD', sub: 'Self-reported, unverified, for laughs only',
+      title: 'VIBE CODING CARBON BOARD', sub: 'Self-reported. The server can\'t verify it.',
       tabAll: 'All time', tab30: 'Last 30 days',
       joinTitle: 'HOW TO JOIN',
-      joinBody: 'Sign in with GitHub when prompted after the receipt. Only aggregate numbers are uploaded: no conversations, paths or project names. One submission per UTC day; resubmitting overwrites.',
-      loading: 'Loading', empty: 'Nobody here yet', failed: 'Could not load the board, try again later',
-      total: (n, shown) => `${n} on the board, showing top ${shown}`, updated: (s) => `Updated ${s}`,
+      joinBody: 'Press Enter after the receipt prints, then sign in with GitHub. Only a few totals are sent, never conversations, paths or project names. One submission per UTC day; a later one replaces it instead of adding up.',
+      loading: 'Loading…', empty: 'Nobody here yet', failed: 'The board didn\'t load. Try again in a bit.',
+      total: (n, shown) => `${n} people, top ${shown} shown`, updated: (s) => `Updated ${s}`,
       sub1: (tok, kg, days) => `${tok} tokens · ${kg} kg CO₂e · ${days} active days`
     }
   };

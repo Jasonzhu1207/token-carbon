@@ -28,6 +28,27 @@ export function visualWidth(str) {
   return width;
 }
 
+// 按视觉宽度折行: 中文逐字断, 英文按单词断
+export function wrapText(text, maxWidth, widthOf = visualWidth) {
+  const tokens = text.match(/[!-~]+|\s+|[^\s]/gu) || [];
+  const out = [];
+  let line = '';
+  for (const tok of tokens) {
+    if (/^\s+$/.test(tok)) {
+      if (line) line += ' ';
+      continue;
+    }
+    if (line && widthOf(line + tok) > maxWidth) {
+      out.push(line.trimEnd());
+      line = tok;
+    } else {
+      line += tok;
+    }
+  }
+  if (line.trim()) out.push(line.trimEnd());
+  return out;
+}
+
 // 终端字符居中填充
 export function padCenter(str, targetWidth, fillChar = ' ') {
   const current = visualWidth(str);
@@ -111,13 +132,13 @@ export function renderAsciiReceipt(data, options = {}) {
   const cReadWh = (physics.tokens.cacheRead * 0.08) / 1000;
   const cWriteWh = (physics.tokens.cacheWrite * 0.55) / 1000;
 
-  lines.push(padThreeCols(lang === 'zh' ? '输入' : 'Input', fmtTok(physics.tokens.uncachedInput), fmtWh(inWh), 26, 14, 11));
-  lines.push(padThreeCols(lang === 'zh' ? '输出' : 'Output', fmtTok(physics.tokens.output), fmtWh(outWh), 26, 14, 11));
+  lines.push(padThreeCols(t.table.inputPrompt, fmtTok(physics.tokens.uncachedInput), fmtWh(inWh), 26, 14, 11));
+  lines.push(padThreeCols(t.table.outputCompletion, fmtTok(physics.tokens.output), fmtWh(outWh), 26, 14, 11));
   if (physics.tokens.cacheRead > 0) {
-    lines.push(padThreeCols(lang === 'zh' ? 'Cache 命中' : 'Cache Hit', fmtTok(physics.tokens.cacheRead), fmtWh(cReadWh), 26, 14, 11));
+    lines.push(padThreeCols(t.table.cacheRead, fmtTok(physics.tokens.cacheRead), fmtWh(cReadWh), 26, 14, 11));
   }
   if (physics.tokens.cacheWrite > 0) {
-    lines.push(padThreeCols(lang === 'zh' ? 'Cache 写入' : 'Cache Write', fmtTok(physics.tokens.cacheWrite), fmtWh(cWriteWh), 26, 14, 11));
+    lines.push(padThreeCols(t.table.cacheWrite, fmtTok(physics.tokens.cacheWrite), fmtWh(cWriteWh), 26, 14, 11));
   }
 
   lines.push(dim + '-'.repeat(W) + reset);
@@ -135,7 +156,7 @@ export function renderAsciiReceipt(data, options = {}) {
 
   // 换算一下
   lines.push(bold + yellow + padCenter(t.equivalents.sectionTitle, W) + reset);
-  lines.push(padTwoEnds(`· ${t.equivalents.kettles}:`, `${equivalents.kettles.formatted} ${lang === 'zh' ? '壶' : 'pots'}`, W));
+  lines.push(padTwoEnds(`· ${t.equivalents.kettles}:`, `${equivalents.kettles.formatted} ${t.equivalents.units.kettles}`, W));
 
   lines.push(padTwoEnds(`· ${t.equivalents.carTrip}:`, `${equivalents.carKm.formatted} km`, W));
 
@@ -143,9 +164,9 @@ export function renderAsciiReceipt(data, options = {}) {
 
   lines.push(padTwoEnds(`· ${t.equivalents.a320Passenger}:`, equivalents.a320.formattedPassenger, W));
 
-  lines.push(padTwoEnds(`· ${t.equivalents.treeAbsorption}:`, `${equivalents.trees.formattedYears} ${lang === 'zh' ? '棵·年' : 'tree-years'}`, W));
+  lines.push(padTwoEnds(`· ${t.equivalents.treeAbsorption}:`, `${equivalents.trees.formattedYears} ${t.equivalents.units.treeYears}`, W));
 
-  lines.push(padTwoEnds(`· ${t.equivalents.phoneCharges}:`, `${equivalents.phoneCharges.formatted} ${lang === 'zh' ? '次' : 'charges'}`, W));
+  lines.push(padTwoEnds(`· ${t.equivalents.phoneCharges}:`, `${equivalents.phoneCharges.formatted} ${t.equivalents.units.charges}`, W));
 
   if (equivalents.savings.kwh > 0) {
     lines.push(green + padTwoEnds(`· ${t.equivalents.cacheSaved}:`, `${equivalents.savings.formattedKwh} kWh`, W) + reset);
@@ -158,12 +179,12 @@ export function renderAsciiReceipt(data, options = {}) {
     if (stat.total > 0) {
       const appName = t.appBreakdown[appKey] || appKey;
       const share = ((stat.total / Math.max(1, physics.tokens.total)) * 100).toFixed(1);
-      lines.push(padTwoEnds(`${appName} (${stat.turns} turns)`, `${fmtTok(stat.total)} (${share}%)`, W));
+      lines.push(padTwoEnds(`${appName} (${t.appBreakdown.turns(stat.turns)})`, `${fmtTok(stat.total)} (${share}%)`, W));
     }
   }
   lines.push('');
 
-  // 极客毒舌判词 (根据 Token 规模动态判定)
+  // 评语 (按 token 总量分档)
   const totalTok = physics.tokens.total;
   let chosenVerdict = t.verdicts[t.verdicts.length - 1];
   for (const v of t.verdicts) {
@@ -174,18 +195,7 @@ export function renderAsciiReceipt(data, options = {}) {
   }
 
   lines.push(padCenter('------------------------------------------------------', W));
-  // 对评语做换行折叠
-  const commentWords = chosenVerdict.comment;
-  let curLine = '';
-  for (const char of commentWords) {
-    if (visualWidth(curLine + char) > W - 4) {
-      lines.push('  ' + curLine);
-      curLine = char;
-    } else {
-      curLine += char;
-    }
-  }
-  if (curLine) lines.push('  ' + curLine);
+  for (const l of wrapText(chosenVerdict.comment, W - 4)) lines.push('  ' + l);
   lines.push(padCenter('------------------------------------------------------', W));
   lines.push('');
 

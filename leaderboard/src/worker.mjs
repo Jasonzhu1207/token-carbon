@@ -109,10 +109,10 @@ async function handleAuthStart(request, env) {
 
 /** 网页授权第 2 步: GitHub 回调。换取身份后只留一张 2 分钟的一次性票据, GitHub 令牌随即丢弃。 */
 async function handleAuthCallback(request, env) {
-  if (!env.GITHUB_CLIENT_SECRET || !env.GITHUB_CLIENT_ID) return page('Unavailable', 'Web sign-in is not configured.', 501);
+  if (!env.GITHUB_CLIENT_SECRET || !env.GITHUB_CLIENT_ID) return page('暂不可用 / Unavailable', '网页登录还没配置好，终端里加 --device 用验证码登录。 / Browser sign-in is not set up. Use --device in the terminal.', 501);
   const q = new URL(request.url).searchParams;
   const state = await readState(q.get('state'), env.SESSION_SECRET, nowSec());
-  if (!state) return page('Link expired / 链接已失效', 'Run token-carbon again. / 请回到终端重新运行 token-carbon。', 400);
+  if (!state) return page('链接过期了 / Link expired', '回终端重新运行一次 token-carbon。 / Run token-carbon again in the terminal.', 400);
 
   if (q.get('error')) return loopback(state.port, { error: q.get('error') === 'access_denied' ? 'access_denied' : 'github_error' });
   const code = q.get('code') || '';

@@ -1,7 +1,7 @@
 {
   "name": "token-carbon",
   "version": "1.0.0",
-  "description": "Geeky Vibe Coding Carbon Footprint & Thermal Receipt Generator",
+  "description": "Turns your AI coding token usage into kWh and CO2, printed as a thermal receipt",
   "type": "module",
   "main": "src/index.mjs",
   "bin": {

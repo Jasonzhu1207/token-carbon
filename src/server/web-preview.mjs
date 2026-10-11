@@ -79,8 +79,9 @@ export async function startWebPreview(initialData, options = {}) {
       const addr = server.address();
       const actualPort = typeof addr === 'object' ? addr.port : preferredPort;
       const url = `http://localhost:${actualPort}`;
-      console.log(`\n🚀 Web 预览服务已启动: ${url}`);
-      console.log(`💡 按 Ctrl+C 可停止预览服务\n`);
+      const { web } = initialData.i18n.t;
+      console.log(`\n${web.started(url)}`);
+      console.log(`${web.stop}\n`);
 
       // 跨平台自动调起浏览器
       const openCmd = process.platform === 'win32'

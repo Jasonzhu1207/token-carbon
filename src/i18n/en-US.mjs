@@ -1,6 +1,6 @@
 /**
- * Geek English Language Dictionary
- * Sharp black humor, terminal aesthetic, no corporate fluff.
+ * English copy
+ * Receipt voice: short lines, dry humor, no slogans, no emoji.
  */
 
 export default {
@@ -8,10 +8,10 @@ export default {
     storeName: 'VIBE CODING CARBON FOOTPRINT',
     storeBranch: '',
     orderNo: 'ORDER #',
-    dateTime: 'PRINTED AT',
+    dateTime: 'PRINTED',
     filterRange: 'PERIOD',
-    cashier: 'OPERATOR',
-    cashierName: 'You, Only Pressing Enter'
+    cashier: 'CASHIER',
+    cashierName: 'your Enter key'
   },
   table: {
     item: 'ITEM',
@@ -19,106 +19,115 @@ export default {
     cost: 'ENERGY',
     inputPrompt: 'Input',
     outputCompletion: 'Output',
-    cacheRead: 'Cache Hit',
-    cacheWrite: 'Cache Write',
-    totalTokens: 'TOTAL EFFECTIVE COMPUTE TOKENS'
+    cacheRead: 'Cache read',
+    cacheWrite: 'Cache write',
+    totalTokens: 'TOTAL'
   },
   physics: {
     sectionTitle: '--- POWER BILL ---',
-    itEnergy: 'Bare IT Compute',
-    pueEnergy: 'Facility Total Power',
-    jouleHeat: 'Joule Heat Exhausted',
-    calories: 'Equivalent Heat',
-    carbonEmission: 'Carbon Footprint'
+    itEnergy: 'IT load',
+    pueEnergy: 'Facility total (incl. cooling)',
+    jouleHeat: 'Waste heat',
+    calories: 'In food calories',
+    carbonEmission: 'Carbon'
   },
   equivalents: {
     sectionTitle: '--- IN OTHER UNITS ---',
-    kettles: 'Electric Kettles Boiled (1.5L)',
-    kettlesUnit: '(enough instant ramen for weeks)',
-    carTrip: 'Gasoline Car Road Trip',
-    carTripUnit: '(pure tailpipe emissions)',
-    a320Whole: 'Airbus A320 Full Aircraft Thrust',
-    a320WholeUnit: '(fuel burn displacement)',
-    a320Passenger: 'Airbus A320 Passenger Flight',
-    a320PassengerUnit: '(shared across 150 seats)',
-    treeAbsorption: 'Mature Hardwood Tree Work',
-    treeAbsorptionUnit: '(these trees died for your stack trace)',
-    phoneCharges: 'Smartphone Full Charges',
-    phoneChargesUnit: '(enough doomscrolling for a lifetime)',
-    cacheSaved: 'KV Cache VIP Savings',
-    cacheSavedUnit: '(promptly incinerated by your retry button)'
+    kettles: 'Water boiled (1.5 L)',
+    carTrip: 'Driving a gas car',
+    a320Whole: 'Flying a whole A320',
+    a320Passenger: 'One seat on an A320',
+    treeAbsorption: 'One tree soaking it up',
+    phoneCharges: 'Phone charged 0-100%',
+    cacheSaved: 'Saved by the cache',
+    units: { kettles: 'kettles', treeYears: 'years', charges: 'times' }
   },
   appBreakdown: {
-    sectionTitle: '--- EMISSION CONTRIBUTORS BY TOOL ---',
+    sectionTitle: '--- BY TOOL ---',
     codex: 'Codex CLI / IDE',
     claude: 'Claude Code',
     opencode: 'OpenCode',
     antigravity: 'Google Antigravity',
     grok: 'Grok Build',
-    other: 'Other Proxy Traffic'
+    other: 'Other',
+    turns: (n) => `${n} turns`
   },
   verdicts: [
     {
       threshold: 100_000,
-      title: 'Digital Abstainer',
-      comment: 'The electric meter barely blinked. You actually wrote your own code like an ancient artisan.'
+      title: 'Mostly Handwritten',
+      comment: 'The meter barely moved. You may actually be writing your own code.'
     },
     {
       threshold: 1_000_000,
-      title: 'Casual Vibe Tourist',
-      comment: 'Spinning fans occasionally. You still write for-loops while nervously asking the AI if it is feeling alright.'
+      title: 'Casual Prompter',
+      comment: 'The fans spun up once or twice. You still write your own for-loops; the AI just names the variables.'
     },
     {
       threshold: 10_000_000,
-      title: 'Certified Stack-Stitcher',
-      comment: 'A power plant burned half a train of coal just to give you async promises that fail 30% of the time.'
+      title: 'Half Autopilot',
+      comment: 'Somewhere a power plant burned a little extra coal, and you got a build that works. Nobody knows why.'
     },
     {
       threshold: 50_000_000,
-      title: 'Terminal Prompt Addict',
-      comment: 'The datacenter cooling towers steam solely for you. Your core skill is typing "fix the error above and don\'t change anything else".'
+      title: 'Fully Hooked',
+      comment: 'Some of the cooling-tower steam is yours. Your most-used prompt: "still broken, try again".'
     },
     {
       threshold: Infinity,
-      title: 'Professional Carbon Emitter',
-      comment: 'Congrats. Your token count has a comma in it and your server rack has a name. Consider adding \"climate contributor\" to your resume.'
+      title: 'Heavy Emitter',
+      comment: 'The cooling tower knows you by name. Does the project run? Unclear. The meter certainly does.'
     }
   ],
   footer: {
     disclaimer: '',
-    slogan: 'Share this. Your colleagues will love it.',
-    webPrompt: 'Run with --web to launch the high-res browser receipt'
+    slogan: 'Thanks for burning with us',
+    webPrompt: 'Add --web to see the poster version in a browser'
+  },
+  web: {
+    save: 'Save PNG',
+    svg: 'Download SVG',
+    copy: 'Copy text',
+    copied: 'Copied',
+    switchLang: '中文',
+    note: 'A rough estimate from public research. Could be off by 10x.',
+    started: (url) => `Poster ready at ${url}`,
+    stop: 'Ctrl+C to quit'
+  },
+  cli: {
+    exported: (p) => `Saved to ${p}`,
+    failed: (msg) => `Something went wrong: ${msg}`
   },
   leaderboard: {
-    askJoin: '🏆 Join the carbon leaderboard? [Y/n] ',
-    disclosure: 'Uploads aggregate numbers under your GitHub identity: all-time + last-30-day token usage, turn counts and active days. No conversation content, file paths or project names. One submission per UTC day; resubmitting overwrites, it does not accumulate.',
-    askWeb: '🌐 Open the high-res receipt poster in your browser? [Y/n] ',
-    loginWebTitle: 'Sign in with GitHub once to join (no permissions requested, it only proves who you are):',
-    loginWebOpened: '  Opened the GitHub authorization page in your browser, please approve.',
-    loginWebManual: (url) => `  Open this link in your browser to finish signing in:
+    askJoin: 'Join the leaderboard? [Y/n] ',
+    disclosure: 'Joining uploads a few totals under your GitHub account: token counts, turns and active days, for all time and the last 30 days. No conversations, paths or project names. One submission per UTC day; a later one replaces it instead of adding up.',
+    askWeb: 'Open the poster in a browser? [Y/n] ',
+    loginWebTitle: 'First submission needs a GitHub sign-in. No permissions requested; it only checks who you are.',
+    loginWebOpened: '  Browser is open. Click Authorize.',
+    loginWebManual: (url) => `  Couldn't open a browser. Open this link:
   ${url}`,
-    loginWebFallback: '  Browser sign-in did not complete, falling back to the device code.',
-    loginTitle: 'Sign in with GitHub once to join (no permissions requested, it only proves who you are):',
-    loginStep: (uri, code) => `  Open ${uri} in your browser and enter the code: ${code}`,
-    loginWaiting: '  Waiting for authorization… (Ctrl+C to cancel)',
-    loginDone: (login) => `✅ Signed in as ${login}`,
-    loginDenied: '❌ Authorization denied, skipping the leaderboard this time.',
-    loginExpired: '❌ The code expired, please run again.',
-    loginFailed: (msg) => `❌ Sign-in failed: ${msg}`,
-    banned: '🚫 This GitHub account has been blocked from the leaderboard.',
-    dryRunTitle: '--dry-run: this is everything that would be uploaded (nothing is sent):',
-    submitting: '📡 Submitting…',
-    submitted: (login) => `✅ Submitted, ${login}!`,
-    rankLine: (all, d30, total) => `   All-time #${all ?? '?'} · Last 30 days #${d30 ?? '?'} · ${total ?? '?'} participants`,
-    rankUnknown: (total) => `   ${total ?? '?'} participants so far, see the full board below.`,
-    board: (url) => `   Leaderboard: ${url}`,
-    alreadyToday: 'ℹ️ Already submitted today. The board accepts one submission per UTC day, come back tomorrow.',
-    capacity: '⚠️ Today\'s submission capacity is full, please try again tomorrow.',
-    sessionExpired: '⚠️ Your sign-in is no longer valid, run again and re-authorize.',
-    failed: (code) => `❌ Submission failed (${code}); your receipt is unaffected.`,
-    networkFailed: (msg) => `❌ Cannot reach the leaderboard service: ${msg}`,
-    loggedOut: 'Signed out, the local session was deleted.',
-    notLoggedIn: 'No local session found.',
-    nonInteractive: 'In a non-interactive environment, run token-carbon --submit once interactively to sign in first.'
+    loginWebFallback: '  Browser sign-in didn\'t go through. Switching to a device code.',
+    loginTitle: 'First submission needs a GitHub sign-in. No permissions requested; it only checks who you are.',
+    loginStep: (uri, code) => `  Open ${uri} and enter ${code}`,
+    loginWaiting: '  Waiting for you… (Ctrl+C to cancel)',
+    loginDone: (login) => `Signed in as ${login}`,
+    loginDenied: 'You cancelled, so no leaderboard this time.',
+    loginExpired: 'Timed out. Run it again.',
+    loginFailed: (msg) => `Sign-in failed: ${msg}`,
+    banned: 'This GitHub account is not allowed on the board.',
+    dryRunTitle: '--dry-run: this is everything that would be uploaded. Nothing is sent.',
+    submitting: 'Submitting…',
+    submitted: (login) => `You're on the board, ${login}.`,
+    rankLine: (all, d30, total) => `  All time #${all ?? '?'} · Last 30 days #${d30 ?? '?'} · ${total ?? '?'} people`,
+    rankUnknown: (total) => `  ${total ?? '?'} people on the board. Check the site for your rank.`,
+    board: (url) => `  Board: ${url}`,
+    alreadyToday: 'Already submitted today. Come back after midnight UTC.',
+    capacity: 'Too many submissions today. Try again after midnight UTC.',
+    sessionExpired: 'Your sign-in expired. Run it again to sign back in.',
+    failed: (code) => `Submit failed (${code}). Your receipt is fine.`,
+    networkFailed: (msg) => `Could not reach the board: ${msg}`,
+    loggedOut: 'Signed out. Local session deleted.',
+    notLoggedIn: 'You weren\'t signed in.',
+    nonInteractive: 'Can\'t sign in from here. Run token-carbon --submit once in a regular terminal first.'
   }
 };

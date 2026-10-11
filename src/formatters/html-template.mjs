@@ -12,13 +12,7 @@ export function renderHtmlTemplate(data) {
   const svg = renderSvgReceipt(data);
   const ascii = renderAsciiReceipt(data, { noColor: true });
 
-  const btnSave   = lang === 'zh' ? '存为 PNG' : 'Save PNG';
-  const btnSvg    = lang === 'zh' ? '下载 SVG' : 'Download SVG';
-  const btnCopy   = lang === 'zh' ? '复制文本' : 'Copy text';
-  const btnLang   = lang === 'zh' ? 'English'  : '中文';
-  const copied    = lang === 'zh' ? '已复制' : 'Copied';
-  const footerNote = lang === 'zh' ? '数字为估算，仅供自嘲' : 'Numbers are estimates, for laughs only';
-  const copyDone  = lang === 'zh' ? '已复制到剪贴板' : 'Copied to clipboard';
+  const w = t.web;
 
   return `<!DOCTYPE html>
 <html lang="${lang}">
@@ -87,13 +81,13 @@ export function renderHtmlTemplate(data) {
   </div>
 
   <div class="actions">
-    <button class="btn btn-main" id="btnPng">${btnSave}</button>
-    <button class="btn" id="btnSvg">${btnSvg}</button>
-    <button class="btn" id="btnCopy"><span id="btnCopyLabel">${btnCopy}</span></button>
-    <button class="btn" id="btnLang">${btnLang}</button>
+    <button class="btn btn-main" id="btnPng">${w.save}</button>
+    <button class="btn" id="btnSvg">${w.svg}</button>
+    <button class="btn" id="btnCopy"><span id="btnCopyLabel">${w.copy}</span></button>
+    <button class="btn" id="btnLang">${w.switchLang}</button>
   </div>
 
-  <p class="page-footer">${footerNote}</p>
+  <p class="page-footer">${w.note}</p>
 
   <script>
     const asciiText = ${JSON.stringify(ascii)};
@@ -137,11 +131,9 @@ export function renderHtmlTemplate(data) {
         await navigator.clipboard.writeText(asciiText);
         const lbl = document.getElementById('btnCopyLabel');
         const orig = lbl.textContent;
-        lbl.textContent = '${copied}';
+        lbl.textContent = ${JSON.stringify(w.copied)};
         setTimeout(() => { lbl.textContent = orig; }, 1800);
-      } catch {
-        alert('${copyDone}');
-      }
+      } catch {}
     });
 
     // Language switch (preserves all other query params)
