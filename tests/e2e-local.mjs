@@ -1,7 +1,7 @@
 // 端到端冒烟测试: 针对 wrangler dev --local 的 Worker, 用测试密钥自签会话
 // 用法: node e2e-local.mjs <baseUrl> <secret>
 // 需要 leaderboard/.dev.vars (仅本地, 已 gitignore):
-//   SESSION_SECRET=<secret>   TOP_MIN_REFRESH_SEC=0 (否则榜单快照按 3 分钟节流, 排序断言会读到旧快照)
+//   SESSION_SECRET=<secret>   TOP_MIN_REFRESH_SEC=0 TIERS_MIN_REFRESH_SEC=0 (否则榜单/工具榜快照会节流, 断言会读到旧快照)
 //   GITHUB_CLIENT_ID=fake-client-id  GITHUB_CLIENT_SECRET=fake-client-secret
 //   GITHUB_OAUTH_BASE=http://127.0.0.1:8799  GITHUB_API_BASE=http://127.0.0.1:8799  (本脚本内置的模拟 GitHub)
 //   PUBLIC_ORIGIN=<baseUrl>
@@ -32,7 +32,17 @@ const [base, secret] = process.argv.slice(2);
 const exp = Math.floor(Date.now() / 1000) + 3600;
 const tok = (id, login) => signSession({ id, login, exp }, secret);
 const win = (n) => ({ input: n * 1000, output: n * 100, cacheRead: n * 500, cacheWrite: n * 50, turns: n, activeDays: 5 });
-const body = (n) => ({ all: win(n), d30: win(Math.max(1, Math.floor(n / 2))) });
+// 各工具用量: claude 拿大头, withCodex 时再分出 1/5 的轮数给 codex; 30 天窗口同理
+const agentWin = (n, withCodex) => {
+  const codexTurns = withCodex ? Math.floor(n / 5) : 0;
+  const out = { claude: { tokens: 600 * n, turns: n - codexTurns } };
+  if (withCodex) out.codex = { tokens: 400 * n, turns: codexTurns };
+  return out;
+};
+const body = (n, withCodex = false) => {
+  const m = Math.max(1, Math.floor(n / 2));
+  return { all: win(n), d30: win(m), agents: { all: agentWin(n, withCodex), d30: agentWin(m, withCodex) } };
+};
 
 let failed = 0;
 function check(name, cond, extra = '') {
@@ -56,7 +66,7 @@ check('submit without token -> 401', r.status === 401);
 r = await call('POST', '/api/submit', 'garbage.token', body(10));
 check('submit with forged token -> 401', r.status === 401);
 
-r = await call('POST', '/api/submit', await tok(1, 'alice'), body(10));
+r = await call('POST', '/api/submit', await tok(1, 'alice'), body(10, true));
 check('first submit ok', r.status === 200 && r.data.ok && r.data.first === true, JSON.stringify(r.data));
 check('rank computed for tiny board', r.data.rank && r.data.rank.all === 1 && r.data.totalUsers === 1);
 
@@ -75,6 +85,10 @@ r = await call('POST', '/api/submit', await tok(4, 'mallory'), { all: win(1), d3
 check('d30 > all -> 400', r.status === 400, JSON.stringify(r.data));
 r = await call('POST', '/api/submit', await tok(4, 'mallory'), 'not-json-object');
 check('non-object body -> 400', r.status === 400);
+r = await call('POST', '/api/submit', await tok(4, 'mallory'), { ...body(1), agents: { all: { claude: { tokens: 99999999, turns: 1 } }, d30: {} } });
+check('agents over the window total -> 400', r.status === 400 && /agents/.test(r.data.detail || ''), JSON.stringify(r.data));
+r = await call('POST', '/api/submit', await tok(4, 'mallory'), { ...body(1), agents: { all: { claude: { tokens: 1, turns: 1 } }, d30: { codex: { tokens: 1, turns: 1 } } } });
+check('agents d30 without all -> 400', r.status === 400, JSON.stringify(r.data));
 
 await new Promise((res) => setTimeout(res, 1500));
 r = await call('GET', '/api/top');
@@ -84,6 +98,21 @@ check('top has totalUsers + generatedAt', r.data.totalUsers === 3 && typeof r.da
 check('top(30d) present', Array.isArray(r.data.boards['30d']) && r.data.boards['30d'].length === 3);
 const topRes = await fetch(base + '/api/top');
 check('top is publicly cacheable', (topRes.headers.get('cache-control') || '').includes('max-age=120'), topRes.headers.get('cache-control'));
+
+const tiers = r.data.tiers;
+const tool = (win, key) => tiers.windows[win].tools.find((t) => t.key === key);
+check('tiers: 3 reporters in all window', tiers && tiers.windows.all.n === 3 && tiers.windows['30d'].n === 3, JSON.stringify(tiers && tiers.windows.all.n));
+check('tiers: claude 3/3 -> hang, codex 1/3 -> top', tool('all', 'claude').users === 3 && tool('all', 'claude').tier === 'hang' && tool('all', 'codex').users === 1 && tool('all', 'codex').tier === 'top', JSON.stringify(tiers.windows.all.tools.map((t) => [t.key, t.users, t.tier])));
+check('tiers: token sums are aggregated in D1', tool('all', 'claude').tokens === 336000 && tool('all', 'codex').tokens === 4000 && tool('all', 'codex').turns === 2, JSON.stringify([tool('all', 'claude').tokens, tool('all', 'codex').tokens, tool('all', 'codex').turns]));
+check('tiers: unused tools are la with zero users', tool('all', 'grok').tier === 'la' && tool('all', 'grok').users === 0 && tool('all', 'grok').tokens === 0);
+check('tiers: 30d window counted separately', tool('30d', 'codex').users === 1 && tool('30d', 'claude').users === 3);
+
+// 老客户端不带 agents 也能提交, 只是不进工具榜
+r = await call('POST', '/api/submit', await tok(5, 'legacy'), { all: win(3), d30: win(1) });
+check('submit without agents (old client) -> 200', r.status === 200 && r.data.ok, JSON.stringify(r.data));
+await new Promise((res) => setTimeout(res, 1500));
+r = await call('GET', '/api/top');
+check('legacy user is on the carbon board but not in the tier sample', r.data.totalUsers === 4 && r.data.tiers.windows.all.n === 3, JSON.stringify([r.data.totalUsers, r.data.tiers.windows.all.n]));
 
 r = await call('GET', '/api/nope');
 check('unknown api -> 404', r.status === 404);

@@ -2,6 +2,7 @@ import { calculatePhysics } from '../../src/engine/physics.mjs';
 import { signSession, verifySession } from './session.mjs';
 import { parseStartParams, readState, redeemTicket, signState, signTicket } from './auth.mjs';
 import { parseSubmission, utcDay } from './validate.mjs';
+import { tiersFromRow, tiersSelect } from './tiers.mjs';
 
 const SESSION_TTL_SEC = 365 * 24 * 3600; // 登录一次管一年: GitHub 设备码验证每小时限 50 次, 少登录就少撞限制 (封禁在提交时检查, 不依赖会话过期)
 const DAILY_SUBMIT_CAP = 15000;   // 全局每日提交上限: 每次提交最多写 5 行 (用户行 + 两个索引 + 两个计数器), 15000 x 5 = 7.5 万, 低于 D1 免费 10 万行/天
@@ -9,6 +10,7 @@ const EXACT_RANK_MAX_USERS = 1000; // 用户数不超过该值才实时精确求
 const TOP_N = 100;
 const TOP_KEY = 'top';
 const TOP_MIN_REFRESH_SEC = 180;   // 提交触发的刷新最多每 3 分钟一次, 控制 KV 写入 (免费 1000 次/天); 本地测试可用同名环境变量覆盖
+const TIERS_SCAN_BUDGET = 2_000_000; // 工具榜每天最多读这么多行 (D1 免费 500 万行/天, 留一半给其它查询); 用户越多刷新越稀
 const MAX_BODY_BYTES = 4096;
 
 const BOARDS = {
@@ -199,7 +201,7 @@ async function handleSubmit(request, env, ctx) {
   const dayRow = await env.DB.prepare('SELECT v FROM meta WHERE k = ?').bind(`day:${today}`).first();
   if (dayRow && dayRow.v >= DAILY_SUBMIT_CAP) return json({ error: 'daily_capacity_reached' }, 503);
 
-  const { all, d30 } = parsed;
+  const { all, d30, agents } = parsed;
   const pAll = calculatePhysics(all);
   const p30 = calculatePhysics(d30);
 
@@ -208,8 +210,8 @@ async function handleSubmit(request, env, ctx) {
        github_id, login, created_at, submitted_at, submit_day,
        input_all, output_all, cache_read_all, cache_write_all, turns_all, active_days_all,
        input_30d, output_30d, cache_read_30d, cache_write_30d, turns_30d, active_days_30d,
-       tokens_all, tokens_30d, kwh_all, kwh_30d
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       tokens_all, tokens_30d, kwh_all, kwh_30d, agents
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(github_id) DO UPDATE SET
        login = excluded.login, submitted_at = excluded.submitted_at, submit_day = excluded.submit_day,
        input_all = excluded.input_all, output_all = excluded.output_all,
@@ -219,13 +221,14 @@ async function handleSubmit(request, env, ctx) {
        cache_read_30d = excluded.cache_read_30d, cache_write_30d = excluded.cache_write_30d,
        turns_30d = excluded.turns_30d, active_days_30d = excluded.active_days_30d,
        tokens_all = excluded.tokens_all, tokens_30d = excluded.tokens_30d,
-       kwh_all = excluded.kwh_all, kwh_30d = excluded.kwh_30d
+       kwh_all = excluded.kwh_all, kwh_30d = excluded.kwh_30d, agents = excluded.agents
      WHERE users.submit_day <> excluded.submit_day`
   ).bind(
     session.id, session.login, submittedAt, submittedAt, today,
     all.input, all.output, all.cacheRead, all.cacheWrite, all.turns, all.activeDays,
     d30.input, d30.output, d30.cacheRead, d30.cacheWrite, d30.turns, d30.activeDays,
-    pAll.tokens.total, p30.tokens.total, pAll.energy.facilityKwh, p30.energy.facilityKwh
+    pAll.tokens.total, p30.tokens.total, pAll.energy.facilityKwh, p30.energy.facilityKwh,
+    agents ? JSON.stringify(agents) : null
   );
   const bumpDay = env.DB.prepare(
     'INSERT INTO meta (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1'
@@ -269,14 +272,40 @@ async function queryBoard(env, board) {
   return results.map((r, i) => ({ rank: i + 1, ...r }));
 }
 
-/** 两个榜单合并成一个 KV 键, 一次刷新只算一次写入。 */
+/** 工具榜至少隔多久重算一次: 每次要扫一遍用户表, 用户越多越稀 (最密 1 小时一次)。 */
+function tiersMinAge(env, total) {
+  if (env.TIERS_MIN_REFRESH_SEC !== undefined) return Number(env.TIERS_MIN_REFRESH_SEC);
+  const perDay = Math.min(24, Math.max(1, Math.floor(TIERS_SCAN_BUDGET / Math.max(1, total))));
+  return Math.floor(86400 / perDay);
+}
+
+/** 没到重算时间就沿用快照里上一份, 所以工具榜不增加任何 KV 写入。 */
+async function loadTiers(env, total) {
+  let prev = null;
+  try {
+    const text = await env.CACHE.get(TOP_KEY, 'text');
+    prev = (text && JSON.parse(text).tiers) || null;
+  } catch {}
+  if (prev && nowSec() - prev.generatedAt < tiersMinAge(env, total)) return prev;
+  try {
+    const row = await env.DB.prepare(`SELECT ${tiersSelect()} FROM users WHERE agents IS NOT NULL`).first();
+    return tiersFromRow(row || {}, nowSec());
+  } catch (err) {
+    console.error('refresh tiers failed', err && err.stack ? err.stack : String(err));
+    return prev;
+  }
+}
+
+/** 榜单和工具榜合并成一个 KV 键, 一次刷新只算一次写入。 */
 async function refreshTop(env) {
   const totalRow = await env.DB.prepare("SELECT v FROM meta WHERE k = 'total_users'").first();
   const [all, d30] = await Promise.all([queryBoard(env, 'all'), queryBoard(env, '30d')]);
+  const totalUsers = totalRow ? totalRow.v : all.length;
   const snapshot = {
     generatedAt: nowSec(),
-    totalUsers: totalRow ? totalRow.v : all.length,
-    boards: { all, '30d': d30 }
+    totalUsers,
+    boards: { all, '30d': d30 },
+    tiers: await loadTiers(env, totalUsers)
   };
   const text = JSON.stringify(snapshot);
   await env.CACHE.put(TOP_KEY, text);

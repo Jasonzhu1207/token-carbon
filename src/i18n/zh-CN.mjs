@@ -100,7 +100,7 @@ export default {
   },
   leaderboard: {
     askJoin: '上排行榜吗？[Y/n] ',
-    disclosure: '上榜会用你的 GitHub 账号上传几个总数：全部历史和最近 30 天的 token 数、对话轮数、活跃天数。对话内容、路径、项目名都不传。每天 (UTC) 能交一次，之后再交会覆盖旧的，不累加。',
+    disclosure: '上榜会用你的 GitHub 账号上传几个总数：全部历史和最近 30 天的 token 数、对话轮数、活跃天数，外加每个工具 (Codex、Claude Code 之类) 各自的 token 数和轮数，用来排“从夯到拉”。对话内容、路径、项目名都不传。每天 (UTC) 能交一次，之后再交会覆盖旧的，不累加。',
     askWeb: '在浏览器里看海报？[Y/n] ',
     loginWebTitle: '第一次上榜要用 GitHub 登录。不申请任何权限，只确认你是谁。',
     loginWebOpened: '  浏览器已经打开，点 Authorize 就行。',

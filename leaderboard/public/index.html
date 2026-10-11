@@ -84,7 +84,49 @@
   .join p { margin: 0; color: var(--dim); font-size: 12px; }
   .join a { color: inherit; }
 
-  @media (max-width: 420px) { .slip { padding: 32px 18px 28px; } }
+  /* 从夯到拉: 故意跟小票的暖灰纸感撞色, 像从短视频里截出来的那张图 */
+  .tl-win { display: flex; gap: 8px; margin: 14px 0 14px; }
+  .tl-win button {
+    all: unset; cursor: pointer; padding: 1px 10px; border: 2px solid var(--ink);
+    font: 700 12px/1.6 var(--mono); color: var(--ink);
+  }
+  .tl-win button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .tl-win button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+
+  .tl { border: 3px solid #111; background: #111; box-shadow: 5px 5px 0 #111; }
+  .tl-row { display: grid; grid-template-columns: 88px 1fr; min-height: 78px; border-bottom: 3px solid #111; }
+  .tl-row:last-child { border-bottom: 0; }
+  .tl-lab {
+    display: grid; place-items: center; padding: 6px; color: #111; text-align: center;
+    font: 900 24px/1.1 "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  }
+  .tl-hang .tl-lab { background: #e11d2e; font-size: 38px; }
+  .tl-top .tl-lab { background: #f5b301; }
+  .tl-ren .tl-lab { background: #fff200; }
+  .tl-npc .tl-lab { background: #fbe8c4; }
+  .tl-la .tl-lab { background: #f3f3f3; }
+  .tl-body { display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 8px 10px; padding: 8px 10px; background: #343434; }
+  .chip {
+    display: flex; flex-direction: column; padding: 4px 10px 5px; background: #faf9f6; color: #111;
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+    transform: rotate(-1.2deg);
+  }
+  .chip:nth-child(even) { transform: rotate(1deg); }
+  .chip b { font-size: 15px; font-weight: 800; line-height: 1.3; }
+  .chip small { font-size: 11px; font-weight: 600; color: #6a665d; }
+  .tl-empty { color: #8a8a8a; padding-left: 4px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .chip { transition: transform .12s; }
+    .chip:hover { transform: rotate(0) scale(1.06); }
+  }
+  .tl-note { margin: 14px 0 0; color: var(--dim); font-size: 12px; line-height: 1.8; }
+  .tl-line { display: block; }
+
+  @media (max-width: 420px) {
+    .slip { padding: 32px 18px 28px; }
+    .tl-row { grid-template-columns: 72px 1fr; }
+    .tl-hang .tl-lab { font-size: 32px; }
+  }
 </style>
 </head>
 <body>
@@ -97,9 +139,18 @@
   <div class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-board="all" data-i="tabAll">全部历史</button>
     <button role="tab" aria-selected="false" data-board="30d" data-i="tab30">最近 30 天</button>
+    <button role="tab" aria-selected="false" data-board="tiers" data-i="tabTiers">从夯到拉</button>
   </div>
 
   <ol id="rows"></ol>
+  <section id="tiers" hidden>
+    <div class="tl-win" role="group">
+      <button type="button" data-w="30d" aria-pressed="true" data-i="tab30">最近 30 天</button>
+      <button type="button" data-w="all" aria-pressed="false" data-i="tabAll">全部历史</button>
+    </div>
+    <div class="tl" id="tl"></div>
+    <p class="tl-note" id="tlNote"></p>
+  </section>
   <div class="note" id="note"></div>
 
   <div class="foot"><span id="total"></span><span id="updated"></span></div>
@@ -107,7 +158,7 @@
   <section class="join">
     <h2 data-i="joinTitle">怎么上榜</h2>
     <pre>$ npx token-carbon</pre>
-    <p data-i="joinBody">打印完小票按回车，用 GitHub 登录一下。只传几个总数，对话、路径、项目名都不传。每天 (UTC) 能交一次，之后再交会覆盖旧的，不累加。</p>
+    <p data-i="joinBody">打印完小票按回车，用 GitHub 登录一下。只传几个总数 (含各个工具各自的用量)，对话、路径、项目名都不传。每天 (UTC) 能交一次，之后再交会覆盖旧的，不累加。</p>
   </section>
 </main>
 
@@ -117,18 +168,34 @@
   const I18N = {
     zh: {
       title: 'VIBE CODING 碳排放榜', sub: '各自本机上报，服务端不核实',
-      tabAll: '全部历史', tab30: '最近 30 天',
+      tabAll: '全部历史', tab30: '最近 30 天', tabTiers: '从夯到拉',
+      tierNames: { hang: '夯', top: '顶级', ren: '人上人', npc: 'NPC', la: '拉完了' },
+      tiersRule: '夯 ≥ 40% · 顶级 ≥ 20% · 人上人 ≥ 8% · NPC ≥ 2% · 剩下的拉完了',
+      tiersNote: '按用过它的人数占比划档，不代表工具好坏。',
+      tiersScope: '只统计 token-carbon 读得到的 5 款，Cursor、Copilot 这类读不到，不在里面。',
+      tiersSample: (n) => `样本 ${n} 人。`, tiersSmall: '人还很少，当个乐子看。',
+      tiersEmpty: '还没人交过各工具的数据，这张表是空的。',
+      tiersTip: (users, tokens, turns) => `${users} 人用 · 共 ${tokens} tokens · ${turns} 轮`,
+      people: (n) => `${n} 人`, totalAll: (n) => `共 ${n} 人`,
       joinTitle: '怎么上榜',
-      joinBody: '打印完小票按回车，用 GitHub 登录一下。只传几个总数，对话、路径、项目名都不传。每天 (UTC) 能交一次，之后再交会覆盖旧的，不累加。',
+      joinBody: '打印完小票按回车，用 GitHub 登录一下。只传几个总数 (含各个工具各自的用量)，对话、路径、项目名都不传。每天 (UTC) 能交一次，之后再交会覆盖旧的，不累加。',
       loading: '加载中…', empty: '榜上还没人', failed: '榜单没加载出来，过会儿再试',
       total: (n, shown) => `共 ${n} 人，这里列前 ${shown}`, updated: (s) => `更新 ${s}`,
       sub1: (tok, kg, days) => `${tok} tokens · ${kg} kg CO₂e · 活跃 ${days} 天`
     },
     en: {
       title: 'VIBE CODING CARBON BOARD', sub: 'Self-reported. The server can\'t verify it.',
-      tabAll: 'All time', tab30: 'Last 30 days',
+      tabAll: 'All time', tab30: 'Last 30 days', tabTiers: 'Tier list',
+      tierNames: { hang: 'S', top: 'A', ren: 'B', npc: 'C', la: 'F' },
+      tiersRule: 'S ≥ 40% · A ≥ 20% · B ≥ 8% · C ≥ 2% · everything else F',
+      tiersNote: 'Tiered by the share of people who use each tool. Not a quality ranking.',
+      tiersScope: 'Only the 5 tools token-carbon can read. Cursor, Copilot and the like aren\'t in here.',
+      tiersSample: (n) => `${n} people in the sample.`, tiersSmall: 'That\'s small. Take it as a joke.',
+      tiersEmpty: 'Nobody has uploaded per-tool numbers yet, so this chart is empty.',
+      tiersTip: (users, tokens, turns) => `${users} users · ${tokens} tokens · ${turns} turns`,
+      people: (n) => `${n} users`, totalAll: (n) => `${n} people in total`,
       joinTitle: 'HOW TO JOIN',
-      joinBody: 'Press Enter after the receipt prints, then sign in with GitHub. Only a few totals are sent, never conversations, paths or project names. One submission per UTC day; a later one replaces it instead of adding up.',
+      joinBody: 'Press Enter after the receipt prints, then sign in with GitHub. Only a few totals are sent (including per-tool usage), never conversations, paths or project names. One submission per UTC day; a later one replaces it instead of adding up.',
       loading: 'Loading…', empty: 'Nobody here yet', failed: 'The board didn\'t load. Try again in a bit.',
       total: (n, shown) => `${n} people, top ${shown} shown`, updated: (s) => `Updated ${s}`,
       sub1: (tok, kg, days) => `${tok} tokens · ${kg} kg CO₂e · ${days} active days`
@@ -144,8 +211,14 @@
   const noteEl = document.getElementById('note');
   const totalEl = document.getElementById('total');
   const updatedEl = document.getElementById('updated');
+  const tiersEl = document.getElementById('tiers');
+  const tlEl = document.getElementById('tl');
+  const tlNoteEl = document.getElementById('tlNote');
+  const TOOL_NAMES = { codex: 'Codex', claude: 'Claude Code', opencode: 'OpenCode', antigravity: 'Antigravity', grok: 'Grok Build' };
+  const TIER_ORDER = ['hang', 'top', 'ren', 'npc', 'la'];
+  let tierWin = '30d';
   const fmt = new Intl.NumberFormat('en-US');
-  let current = 'all';
+  let current = location.hash === '#tiers' ? 'tiers' : 'all';
   let snapshot = null;
 
   function fmtTokens(n) {
@@ -195,12 +268,52 @@
     updatedEl.textContent = L.updated(new Date(snapshot.generatedAt * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
   }
 
+  const pct = (share) => (share > 0 && share < 0.01 ? '<1%' : Math.round(share * 100) + '%');
+
+  function renderTiers() {
+    const win = snapshot.tiers && snapshot.tiers.windows && snapshot.tiers.windows[tierWin];
+    tlEl.replaceChildren();
+    tlNoteEl.replaceChildren();
+    if (!win || !win.n) {
+      tlEl.hidden = true;
+      tlNoteEl.textContent = L.tiersEmpty;
+      return;
+    }
+    tlEl.hidden = false;
+    for (const id of TIER_ORDER) {
+      const rowEl = el('div', 'tl-row tl-' + id);
+      rowEl.appendChild(el('div', 'tl-lab', L.tierNames[id]));
+      const body = el('div', 'tl-body');
+      const tools = win.tools.filter((t) => t.tier === id);
+      for (const t of tools) {
+        const chip = el('div', 'chip');
+        chip.title = L.tiersTip(fmt.format(t.users), fmtTokens(t.tokens), fmt.format(t.turns));
+        chip.append(el('b', '', TOOL_NAMES[t.key] || t.key), el('small', '', pct(t.share) + ' · ' + L.people(fmt.format(t.users))));
+        body.appendChild(chip);
+      }
+      if (!tools.length) body.appendChild(el('span', 'tl-empty', '—'));
+      rowEl.appendChild(body);
+      tlEl.appendChild(rowEl);
+    }
+    const lines = [L.tiersRule, L.tiersNote + ' ' + L.tiersScope, L.tiersSample(fmt.format(win.n)) + (win.n < 30 ? ' ' + L.tiersSmall : '')];
+    for (const line of lines) tlNoteEl.appendChild(el('span', 'tl-line', line));
+  }
+
   function select(board) {
     current = board;
     for (const b of document.querySelectorAll('.tabs button')) {
       b.setAttribute('aria-selected', String(b.dataset.board === board));
     }
-    render(board);
+    const isTiers = board === 'tiers';
+    rowsEl.hidden = isTiers;
+    tiersEl.hidden = !isTiers;
+    history.replaceState(null, '', isTiers ? '#tiers' : location.pathname + location.search);
+    if (!isTiers) return render(board);
+    noteEl.hidden = true;
+    noteEl.textContent = '';
+    renderTiers();
+    totalEl.textContent = L.totalAll(fmt.format(snapshot.totalUsers));
+    updatedEl.textContent = L.updated(new Date(snapshot.generatedAt * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
   }
 
   // 一次请求取回两个榜单, 切换标签不再请求接口
@@ -219,6 +332,13 @@
 
   for (const b of document.querySelectorAll('.tabs button')) {
     b.addEventListener('click', () => { if (snapshot) select(b.dataset.board); });
+  }
+  for (const b of document.querySelectorAll('.tl-win button')) {
+    b.addEventListener('click', () => {
+      tierWin = b.dataset.w;
+      for (const x of document.querySelectorAll('.tl-win button')) x.setAttribute('aria-pressed', String(x === b));
+      if (snapshot) renderTiers();
+    });
   }
   init();
 })();

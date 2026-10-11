@@ -5,6 +5,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { exec } from 'node:child_process';
 import { TimeFilter } from '../collectors/time-filter.mjs';
+import { AGENT_KEYS } from './agents.mjs';
 
 /** GitHub OAuth App 的 Client ID 是公开信息; 设备码登录不需要 client_secret, 网页授权的 client_secret 只在 Worker 端。 */
 export const GITHUB_CLIENT_ID = 'Ov23libQreGDeZAzOAMx';
@@ -199,6 +200,16 @@ const windowOf = (reg) => ({
   activeDays: reg.stats.activeDays
 });
 
+// 各工具的 token 数和轮数, 只含白名单里的工具名; 用来排"从夯到拉"
+const agentsOf = (reg) => {
+  const out = {};
+  for (const key of AGENT_KEYS) {
+    const s = reg.byApp[key];
+    if (s && s.total > 0) out[key] = { tokens: s.total, turns: s.turns };
+  }
+  return out;
+};
+
 /**
  * 构建提交载荷: 仅聚合数字, 不含 prompt、路径、项目名、模型名。
  * @param {Object} data - runVibeCarbon 的结果
@@ -207,7 +218,11 @@ const windowOf = (reg) => ({
 export async function buildSubmission(data, registry) {
   const allReg = data.registry.timeFilter.isAll ? data.registry : await registry.collectAll(new TimeFilter({ all: true }));
   const d30Reg = await registry.collectAll(new TimeFilter({ days: 30 }));
-  return { all: windowOf(allReg), d30: windowOf(d30Reg) };
+  return {
+    all: windowOf(allReg),
+    d30: windowOf(d30Reg),
+    agents: { all: agentsOf(allReg), d30: agentsOf(d30Reg) }
+  };
 }
 
 /**

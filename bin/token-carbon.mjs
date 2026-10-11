@@ -105,7 +105,7 @@ token-carbon - 把 AI 编程工具的 token 用量折成电和碳，打成一张
   token-carbon [选项]
 
 时间范围 (Period):
-  (默认)                 今年 1 月 1 日到现在
+  (默认)                 2026 全年
   -a, --all              全部历史
   -d, --days <N>         最近 N 天
   --since <YYYY-MM-DD>   起始日期

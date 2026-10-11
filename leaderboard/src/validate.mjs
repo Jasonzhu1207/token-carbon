@@ -3,6 +3,8 @@
  * 作弊处理靠人工删除 + banned 表。
  */
 
+import { AGENT_KEYS } from '../../src/leaderboard/agents.mjs';
+
 const WINDOW_FIELDS = ['input', 'output', 'cacheRead', 'cacheWrite', 'turns', 'activeDays'];
 const MAX_TOKENS = 1e13;
 const MAX_TURNS = 1e10;
@@ -23,8 +25,49 @@ function parseWindow(raw, name, maxActiveDays) {
 }
 
 /**
+ * 各工具用量 { codex: { tokens, turns }, ... } -> 紧凑形式 { codex: [tokens, turns] }。
+ * 只认白名单里的工具名, 其余键直接忽略 (新版客户端加了工具, 旧版服务端也不会报错)。
+ * 各工具之和不能超过该窗口的总量。
+ */
+function parseAgentWindow(raw, name, win) {
+  if (raw === undefined) return { value: {} };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: `agents.${name} invalid` };
+  const out = {};
+  let tokens = 0;
+  let turns = 0;
+  for (const key of AGENT_KEYS) {
+    const s = raw[key];
+    if (s === undefined) continue;
+    if (!s || typeof s !== 'object' || !Number.isSafeInteger(s.tokens) || s.tokens < 0 || !Number.isSafeInteger(s.turns) || s.turns < 0) {
+      return { error: `agents.${name}.${key} must hold non-negative integers` };
+    }
+    if (s.tokens === 0) continue;
+    out[key] = [s.tokens, s.turns];
+    tokens += s.tokens;
+    turns += s.turns;
+  }
+  if (tokens > win.input + win.output) return { error: `agents.${name} tokens exceed the window total` };
+  if (turns > win.turns) return { error: `agents.${name} turns exceed the window total` };
+  return { value: out };
+}
+
+function parseAgents(raw, all, d30) {
+  if (raw === undefined) return { value: null };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: 'agents invalid' };
+  const a = parseAgentWindow(raw.all, 'all', all);
+  if (a.error) return a;
+  const d = parseAgentWindow(raw.d30, 'd30', d30);
+  if (d.error) return d;
+  for (const [key, [tokens, turns]] of Object.entries(d.value)) {
+    const whole = a.value[key];
+    if (!whole || tokens > whole[0] || turns > whole[1]) return { error: `agents.d30.${key} exceeds agents.all.${key}` };
+  }
+  return { value: { all: a.value, d30: d.value } };
+}
+
+/**
  * @param {any} body
- * @returns {{ ok: true, all: Object, d30: Object } | { ok: false, error: string }}
+ * @returns {{ ok: true, all: Object, d30: Object, agents: Object|null } | { ok: false, error: string }}
  */
 export function parseSubmission(body) {
   if (!body || typeof body !== 'object') return { ok: false, error: 'invalid body' };
@@ -35,7 +78,9 @@ export function parseSubmission(body) {
   for (const f of WINDOW_FIELDS) {
     if (d30.value[f] > all.value[f]) return { ok: false, error: `d30.${f} exceeds all.${f}` };
   }
-  return { ok: true, all: all.value, d30: d30.value };
+  const agents = parseAgents(body.agents, all.value, d30.value);
+  if (agents.error) return { ok: false, error: agents.error };
+  return { ok: true, all: all.value, d30: d30.value, agents: agents.value };
 }
 
 /** UTC 日期字符串 YYYY-MM-DD */

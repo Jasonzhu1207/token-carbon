@@ -39,7 +39,7 @@ Carbon                                 258.282 kg CO2e
 Needs Node.js 22 or newer. No npm dependencies.
 
 ```bash
-npx token-carbon            # current year by default
+npx token-carbon            # calendar year 2026 by default
 npx token-carbon --web      # open the poster in a browser, save as PNG / SVG
 npx token-carbon --all      # everything
 npx token-carbon --days 30  # last 30 days
@@ -101,7 +101,7 @@ In an interactive terminal the receipt is followed by two prompts: join the lead
 - The first time, you sign in with GitHub in the browser: the terminal opens a page, you click Authorize and go back. No code to copy. No permissions are requested; it only checks who you are. The GitHub token is used once on the server to look up your username, then thrown away. It's never stored and never sent to your machine.
 - Over SSH, on a machine without a display, or if browser sign-in fails or times out, it falls back to a device code automatically (open github.com/login/device and enter the code shown in the terminal). `--device` forces it. In this mode the GitHub token passes through your machine on its way to the service and is not saved locally.
 - The only file written locally is `~/.token-carbon/session.json`, a signed session issued by the service, valid for one year, good only for submitting your own numbers. `--logout` deletes it; numbers already on the board stay there.
-- Only a few totals are uploaded, in two groups (all time and last 30 days): input, output and cache read/write token counts, number of turns, active days. No conversations, file paths, project names or model names. `--dry-run` prints exactly what would be sent, without sending it.
+- Only a few totals are uploaded, in two groups (all time and last 30 days): input, output and cache read/write token counts, number of turns, active days, plus token and turn counts per tool (Codex, Claude Code, etc.), which feed the tier list on the board page. No conversations, file paths, project names or model names. `--dry-run` prints exactly what would be sent, without sending it.
 - One submission per account per UTC day. A later one replaces your previous numbers instead of adding to them.
 - The numbers are self-reported and the server can't verify them. Obvious fakes get removed by hand and the account banned.
 - With pipes, CI, `--json` or `--export` it never asks, and nothing is uploaded unless you pass `--submit`. `--no-submit` keeps everything local.

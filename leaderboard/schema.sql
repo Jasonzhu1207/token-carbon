@@ -1,4 +1,5 @@
 -- token-carbon 排行榜 D1 表结构
+-- 新建库直接执行本文件; 已有的库只需执行 migrations/ 里还没跑过的文件 (本文件和迁移不要对同一个库都跑)。
 -- 每个 GitHub 用户一行, 重复提交是覆盖更新(不是累加), 所以删除一行不会破坏其它数据, 排名始终实时查询得出。
 --
 -- 人工介入示例 (wrangler d1 execute token-carbon --remote --command "..."):
@@ -28,7 +29,8 @@ CREATE TABLE IF NOT EXISTS users (
   tokens_all      INTEGER NOT NULL,   -- input + output
   tokens_30d      INTEGER NOT NULL,
   kwh_all         REAL    NOT NULL,   -- 服务端用 physics.mjs 重新计算, 不信任客户端的派生值
-  kwh_30d         REAL    NOT NULL
+  kwh_30d         REAL    NOT NULL,
+  agents          TEXT                -- 各工具用量 JSON: {"all":{"codex":[tokens,turns]},"d30":{...}}, 只含白名单工具; 老客户端提交的为 NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_users_kwh_all ON users (kwh_all DESC);

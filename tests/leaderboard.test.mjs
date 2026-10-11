@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { signSession, verifySession } from '../leaderboard/src/session.mjs';
 import { parseSubmission, utcDay } from '../leaderboard/src/validate.mjs';
 import { parseStartParams, pkceChallenge, readState, redeemTicket, signState, signTicket } from '../leaderboard/src/auth.mjs';
+import { tierOf, tiersFromRow, tiersSelect } from '../leaderboard/src/tiers.mjs';
 import { isYes } from '../src/leaderboard/flow.mjs';
 
 const win = { input: 100, output: 50, cacheRead: 10, cacheWrite: 5, turns: 3, activeDays: 2 };
@@ -46,6 +47,80 @@ test('validate - rejects malformed, negative, float, huge and inconsistent value
   assert.equal(parseSubmission({ all: win, d30: { ...win, input: 101 } }).ok, false);
   const { cacheWrite, ...missing } = win;
   assert.equal(parseSubmission({ all: missing, d30: win }).ok, false);
+});
+
+test('validate - agents are optional and normalised to compact pairs', () => {
+  assert.equal(parseSubmission({ all: win, d30: win }).agents, null);
+  const r = parseSubmission({
+    all: win,
+    d30: win,
+    agents: { all: { codex: { tokens: 100, turns: 2 }, claude: { tokens: 50, turns: 1 }, mystery: { tokens: 1, turns: 1 } }, d30: { codex: { tokens: 10, turns: 1 } } }
+  });
+  assert.equal(r.ok, true);
+  // 未知工具名被忽略, 零用量不保留
+  assert.deepEqual(r.agents, { all: { codex: [100, 2], claude: [50, 1] }, d30: { codex: [10, 1] } });
+  const z = parseSubmission({ all: win, d30: win, agents: { all: { grok: { tokens: 0, turns: 0 } }, d30: {} } });
+  assert.deepEqual(z.agents, { all: {}, d30: {} });
+});
+
+test('validate - agents must be consistent with the window totals', () => {
+  const agents = (all, d30 = {}) => ({ all: win, d30: win, agents: { all, d30 } });
+  // win: input 100 + output 50 = 150 tokens, 3 turns
+  assert.equal(parseSubmission(agents({ codex: { tokens: 151, turns: 1 } })).ok, false);
+  assert.equal(parseSubmission(agents({ codex: { tokens: 100, turns: 2 }, claude: { tokens: 51, turns: 1 } })).ok, false);
+  assert.equal(parseSubmission(agents({ codex: { tokens: 100, turns: 4 } })).ok, false);
+  assert.equal(parseSubmission(agents({ codex: { tokens: -1, turns: 1 } })).ok, false);
+  assert.equal(parseSubmission(agents({ codex: { tokens: 1.5, turns: 1 } })).ok, false);
+  assert.equal(parseSubmission(agents({ codex: 'lots' })).ok, false);
+  assert.equal(parseSubmission({ all: win, d30: win, agents: 'x' }).ok, false);
+  // 30 天里有、全部历史里没有 / 比全部历史大 都不成立
+  assert.equal(parseSubmission(agents({}, { codex: { tokens: 1, turns: 1 } })).ok, false);
+  assert.equal(parseSubmission(agents({ codex: { tokens: 10, turns: 1 } }, { codex: { tokens: 11, turns: 1 } })).ok, false);
+  assert.equal(parseSubmission(agents({ codex: { tokens: 10, turns: 1 } }, { codex: { tokens: 10, turns: 1 } })).ok, true);
+});
+
+test('tiers - tier boundaries by share of active users', () => {
+  assert.equal(tierOf(1), 'hang');
+  assert.equal(tierOf(0.4), 'hang');
+  assert.equal(tierOf(0.39), 'top');
+  assert.equal(tierOf(0.2), 'top');
+  assert.equal(tierOf(0.19), 'ren');
+  assert.equal(tierOf(0.08), 'ren');
+  assert.equal(tierOf(0.07), 'npc');
+  assert.equal(tierOf(0.02), 'npc');
+  assert.equal(tierOf(0.019), 'la');
+  assert.equal(tierOf(0), 'la');
+});
+
+test('tiers - SQL select is built from the whitelist only and has the columns tiersFromRow reads', () => {
+  const sql = tiersSelect();
+  assert.match(sql, /SUM\(\(.*\) > 0\) AS all_n/);
+  assert.match(sql, /AS d30_grok_t/);
+  assert.match(sql, /json_extract\(agents, '\$\.all\.codex\[0\]'\)/);
+  assert.doesNotMatch(sql, /[;"]/);
+});
+
+test('tiers - rows become a sorted, tiered list; empty board is all la with n=0', () => {
+  const row = {
+    all_n: 100, all_codex_u: 80, all_codex_t: 800, all_codex_r: 80,
+    all_claude_u: 30, all_claude_t: 3000, all_claude_r: 30,
+    all_opencode_u: 5, all_opencode_t: 5, all_opencode_r: 1,
+    all_antigravity_u: 10, all_antigravity_t: 9, all_antigravity_r: 2,
+    all_grok_u: 1, all_grok_t: null, all_grok_r: null,
+    d30_n: 0
+  };
+  const t = tiersFromRow(row, 123);
+  assert.equal(t.generatedAt, 123);
+  const all = t.windows.all;
+  assert.equal(all.n, 100);
+  assert.deepEqual(all.tools.map((x) => [x.key, x.tier]), [
+    ['codex', 'hang'], ['claude', 'top'], ['antigravity', 'ren'], ['opencode', 'npc'], ['grok', 'la']
+  ]);
+  assert.equal(all.tools[0].share, 0.8);
+  assert.equal(all.tools[4].tokens, 0);
+  assert.equal(t.windows['30d'].n, 0);
+  assert.ok(t.windows['30d'].tools.every((x) => x.tier === 'la' && x.users === 0));
+  assert.equal(tiersFromRow({}, 1).windows.all.n, 0);
 });
 
 test('validate - utcDay formats epoch seconds', () => {

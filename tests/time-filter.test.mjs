@@ -2,25 +2,24 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TimeFilter } from '../src/collectors/time-filter.mjs';
 
-test('TimeFilter - Default to current year', () => {
-  const fixedNow = new Date('2026-06-15T12:00:00Z');
-  const filter = new TimeFilter({ now: fixedNow });
+test('TimeFilter - Default is the fixed 2026 calendar year, whatever today is', () => {
+  for (const now of [new Date('2026-06-15T12:00:00Z'), new Date('2027-03-01T00:00:00Z')]) {
+    const filter = new TimeFilter({ now });
 
-  assert.equal(filter.isAll, false);
-  assert.equal(filter.since.getFullYear(), 2026);
-  assert.equal(filter.since.getMonth(), 0);
-  assert.equal(filter.since.getDate(), 1);
-  assert.equal(filter.until.getTime(), fixedNow.getTime());
+    assert.equal(filter.isAll, false);
+    assert.equal(filter.since.getFullYear(), 2026);
+    assert.equal(filter.since.getMonth(), 0);
+    assert.equal(filter.since.getDate(), 1);
+    assert.equal(filter.until.getFullYear(), 2026);
+    assert.equal(filter.until.getMonth(), 11);
+    assert.equal(filter.until.getDate(), 31);
+    assert.equal(filter.labelZh, '2026 年度');
 
-  // In 2026 -> true
-  assert.equal(filter.includes('2026-03-01T00:00:00Z'), true);
-  assert.equal(filter.includes('2026-06-15T11:00:00Z'), true);
-
-  // In 2025 -> false
-  assert.equal(filter.includes('2025-06-01T00:00:00Z'), false);
-
-  // After now -> false
-  assert.equal(filter.includes('2026-07-01T00:00:00Z'), false);
+    assert.equal(filter.includes('2026-03-01T00:00:00Z'), true);
+    assert.equal(filter.includes('2026-12-15T00:00:00Z'), true);
+    assert.equal(filter.includes('2025-12-15T00:00:00Z'), false);
+    assert.equal(filter.includes('2027-01-15T00:00:00Z'), false);
+  }
 });
 
 test('TimeFilter - All flag includes everything', () => {

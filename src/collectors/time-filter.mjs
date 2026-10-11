@@ -1,7 +1,7 @@
 /**
  * 统一时间范围过滤器
  * 支持:
- * - 默认: 当年 (当前系统年份 1月1日 00:00:00 到当前时间)
+ * - 默认: 2026 全年 (写死, 年度小票; 想换成月度/季度以后再改)
  * - --all / -a: 全部历史会话 (无时间约束)
  * - --days <N> / -d <N>: 最近 N 天
  * - --since <YYYY-MM-DD>: 起始时间
@@ -27,6 +27,8 @@ function parseBoundary(val, isEnd = false) {
   }
   return null;
 }
+
+export const DEFAULT_YEAR = 2026;
 
 export class TimeFilter {
   /**
@@ -82,12 +84,11 @@ export class TimeFilter {
       return;
     }
 
-    // 默认: 当年 (从 1月1日 00:00:00 至现在)
-    const currentYear = now.getFullYear();
-    this.since = new Date(currentYear, 0, 1, 0, 0, 0, 0);
-    this.until = now;
-    this.label = `Year ${currentYear}`;
-    this.labelZh = `${currentYear} 年度`;
+    // 默认: 写死 DEFAULT_YEAR 全年, 不随系统日期变
+    this.since = new Date(DEFAULT_YEAR, 0, 1, 0, 0, 0, 0);
+    this.until = new Date(DEFAULT_YEAR, 11, 31, 23, 59, 59, 999);
+    this.label = `Year ${DEFAULT_YEAR}`;
+    this.labelZh = `${DEFAULT_YEAR} 年度`;
   }
 
   /**

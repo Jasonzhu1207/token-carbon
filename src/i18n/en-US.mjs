@@ -100,7 +100,7 @@ export default {
   },
   leaderboard: {
     askJoin: 'Join the leaderboard? [Y/n] ',
-    disclosure: 'Joining uploads a few totals under your GitHub account: token counts, turns and active days, for all time and the last 30 days. No conversations, paths or project names. One submission per UTC day; a later one replaces it instead of adding up.',
+    disclosure: 'Joining uploads a few totals under your GitHub account: token counts, turns and active days, for all time and the last 30 days, plus token and turn counts per tool (Codex, Claude Code, etc.) for the tier list. No conversations, paths or project names. One submission per UTC day; a later one replaces it instead of adding up.',
     askWeb: 'Open the poster in a browser? [Y/n] ',
     loginWebTitle: 'First submission needs a GitHub sign-in. No permissions requested; it only checks who you are.',
     loginWebOpened: '  Browser is open. Click Authorize.',
