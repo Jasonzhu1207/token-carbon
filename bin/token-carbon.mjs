@@ -23,6 +23,7 @@ function parseArgs(args) {
     noSubmit: false,
     dryRun: false,
     logout: false,
+    device: false,
     help: false
   };
 
@@ -82,6 +83,8 @@ function parseArgs(args) {
       options.dryRun = true;
     } else if (arg === '--logout') {
       options.logout = true;
+    } else if (arg === '--device') {
+      options.device = true;
     } else if (arg === '--lang' || arg === '-l') {
       options.lang = args[++i];
     } else if (arg.startsWith('--lang=')) {
@@ -122,6 +125,7 @@ token-carbon - 程序员 Vibe Coding 碳排放结算与年度热敏小票生成�
   --submit               不再询问, 直接参与排行榜 (首次需 GitHub 登录)
   --no-submit            不询问也不上传, 保持完全本地
   --dry-run              只显示将要上传的内容, 不发送
+  --device               登录时使用设备码而不是网页授权 (SSH/远程环境会自动使用)
   --logout               删除本地保存的排行榜登录会话
   (管道、--json、--export、非交互环境下永远不会询问或上传)
 
@@ -180,7 +184,7 @@ async function main() {
       if (!interactive && !loadSession()) {
         console.log(`\n${t.nonInteractive}`);
       } else {
-        await joinLeaderboard(data);
+        await joinLeaderboard(data, { device: options.device });
       }
     }
 
@@ -191,7 +195,7 @@ async function main() {
       try {
         if (!options.submit && !options.dryRun) {
           console.log(`\n${t.disclosure}`);
-          if (await prompter.confirm(t.askJoin)) await joinLeaderboard(data);
+          if (await prompter.confirm(t.askJoin)) await joinLeaderboard(data, { device: options.device });
         }
         if (!options.web && !options.submit && !options.dryRun) {
           wantWeb = await prompter.confirm(t.askWeb);

@@ -93,6 +93,11 @@ export default {
     askJoin: '🏆 Join the carbon leaderboard? [Y/n] ',
     disclosure: 'Uploads aggregate numbers under your GitHub identity: all-time + last-30-day token usage, turn counts and active days. No conversation content, file paths or project names. One submission per UTC day; resubmitting overwrites, it does not accumulate.',
     askWeb: '🌐 Open the high-res receipt poster in your browser? [Y/n] ',
+    loginWebTitle: 'Sign in with GitHub once to join (no permissions requested, it only proves who you are):',
+    loginWebOpened: '  Opened the GitHub authorization page in your browser, please approve.',
+    loginWebManual: (url) => `  Open this link in your browser to finish signing in:
+  ${url}`,
+    loginWebFallback: '  Browser sign-in did not complete, falling back to the device code.',
     loginTitle: 'Sign in with GitHub once to join (no permissions requested, it only proves who you are):',
     loginStep: (uri, code) => `  Open ${uri} in your browser and enter the code: ${code}`,
     loginWaiting: '  Waiting for authorization… (Ctrl+C to cancel)',

@@ -65,7 +65,7 @@ npx token-carbon --days 30  # 最近 30 天
 | `--json` | 输出 JSON |
 | `-l, --lang <zh\|en>` | 语言，默认跟随系统 |
 | `--no-color` | 关闭颜色 |
-| `--submit` / `--no-submit` / `--dry-run` / `--logout` | 排行榜相关，见下文 |
+| `--submit` / `--no-submit` / `--dry-run` / `--device` / `--logout` | 排行榜相关，见下文 |
 
 ## 怎么折算的
 
@@ -90,14 +90,15 @@ IT 耗电乘以 PUE 得到设施总耗电，再乘 410 g/kWh 得到碳排放。�
 
 在交互终端里，小票打印完会问两个问题，直接回车就是同意：是否加入排行榜，是否打开 Web 海报。
 
-- 第一次加入时用 GitHub 设备码登录（Device Flow）：在浏览器里输入终端显示的验证码。不申请任何权限，只用来确认你是谁。GitHub 令牌只会发给榜单服务一次，用来查你的用户名；服务端不保存，本地也不保存。
-- 本地只会写一个文件：`~/.token-carbon/session.json`，里面是榜单服务签发的会话，有效期一年。`--logout` 会删掉它。
+- 第一次加入时用 GitHub 网页授权登录：终端会打开浏览器，点一下“Authorize”就回到终端，不需要抄验证码。不申请任何权限，只用来确认你是谁。GitHub 令牌只在榜单服务端用一次来查你的用户名，随即丢弃，不保存、不下发到本机。
+- 在 SSH、CI、没有图形界面的环境，或者网页授权失败/超时，会自动改用设备码登录（在 github.com/login/device 输入终端显示的验证码）。也可以用 `--device` 直接指定。
+- 本地只会写一个文件：`~/.token-carbon/session.json`，里面是榜单服务签发的会话，有效期一年，只能用来提交你自己的数字。`--logout` 会删掉它。
 - 上传的只有聚合数字，分"全部历史"和"最近 30 天"两组：输入、输出、缓存读写的 token 数，对话轮数，活跃天数。不含对话内容、文件路径、项目名和模型名。`--dry-run` 会把将要上传的内容完整打印出来，但不发送。
 - 每个账号每个 UTC 日最多提交一次，重复提交是覆盖，不是累加。
 - 数字由本机上报，服务端没法核实。明显造假的会被手动删除并封禁。
 - 管道、CI、`--json`、`--export` 下不会询问，也不会上传。`--no-submit` 保证完全本地。
 
-榜单后端是 Cloudflare Workers + D1 + KV，代码在 [leaderboard/](leaderboard/)，跑在免费额度内。想自建的话，改 [src/leaderboard/client.mjs](src/leaderboard/client.mjs) 里的 GitHub OAuth App Client ID，并设置环境变量 `TOKEN_CARBON_API` 指向你自己的服务。
+榜单后端是 Cloudflare Workers + D1 + KV，代码在 [leaderboard/](leaderboard/)，跑在免费额度内。想自建的话：创建一个 GitHub OAuth App（Callback URL 填 `https://<你的域名>/api/auth/callback`，勾选 Enable Device Flow），把 Client ID 填进 [src/leaderboard/client.mjs](src/leaderboard/client.mjs) 和 [leaderboard/wrangler.jsonc](leaderboard/wrangler.jsonc)，用 `wrangler secret put GITHUB_CLIENT_SECRET` 和 `wrangler secret put SESSION_SECRET` 写入密钥，再设置环境变量 `TOKEN_CARBON_API` 指向你自己的服务。
 
 ## 隐私
 

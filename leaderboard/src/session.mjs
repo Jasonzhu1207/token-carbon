@@ -33,9 +33,10 @@ export async function signSession(payload, secret) {
 }
 
 /**
- * @returns {Promise<{ id: number, login: string, exp: number } | null>} 无效或过期返回 null
+ * 校验签名与过期时间, 返回载荷; 不检查业务字段。
+ * @returns {Promise<Object | null>} 无效或过期返回 null
  */
-export async function verifySession(token, secret, nowSec = Math.floor(Date.now() / 1000)) {
+export async function verifyToken(token, secret, nowSec = Math.floor(Date.now() / 1000)) {
   if (typeof token !== 'string' || !secret) return null;
   const parts = token.split('.');
   if (parts.length !== 2) return null;
@@ -43,10 +44,19 @@ export async function verifySession(token, secret, nowSec = Math.floor(Date.now(
     const ok = await crypto.subtle.verify('HMAC', await hmacKey(secret), fromB64u(parts[1]), enc.encode(parts[0]));
     if (!ok) return null;
     const payload = JSON.parse(dec.decode(fromB64u(parts[0])));
-    if (!Number.isInteger(payload.id) || typeof payload.login !== 'string') return null;
-    if (!Number.isFinite(payload.exp) || payload.exp <= nowSec) return null;
+    if (!payload || !Number.isFinite(payload.exp) || payload.exp <= nowSec) return null;
     return payload;
   } catch {
     return null;
   }
+}
+
+/**
+ * @returns {Promise<{ id: number, login: string, exp: number } | null>} 无效或过期返回 null
+ */
+export async function verifySession(token, secret, nowSec = Math.floor(Date.now() / 1000)) {
+  const payload = await verifyToken(token, secret, nowSec);
+  // 带 typ 的是 state/票据, 绝不能当长期会话用
+  if (!payload || payload.typ !== undefined || !Number.isInteger(payload.id) || typeof payload.login !== 'string') return null;
+  return payload;
 }

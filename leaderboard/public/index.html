@@ -146,6 +146,7 @@
   const updatedEl = document.getElementById('updated');
   const fmt = new Intl.NumberFormat('en-US');
   let current = 'all';
+  let snapshot = null;
 
   function fmtTokens(n) {
     if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
@@ -185,36 +186,41 @@
     return li;
   }
 
-  function render(data) {
-    rowsEl.replaceChildren(...data.entries.map(row));
-    noteEl.textContent = data.entries.length ? '' : L.empty;
-    noteEl.hidden = data.entries.length > 0;
-    totalEl.textContent = L.total(fmt.format(data.totalUsers), data.entries.length);
-    updatedEl.textContent = L.updated(new Date(data.generatedAt * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+  function render(board) {
+    const entries = snapshot.boards[board] || [];
+    rowsEl.replaceChildren(...entries.map(row));
+    noteEl.hidden = entries.length > 0;
+    noteEl.textContent = entries.length ? '' : L.empty;
+    totalEl.textContent = L.total(fmt.format(snapshot.totalUsers), entries.length);
+    updatedEl.textContent = L.updated(new Date(snapshot.generatedAt * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
   }
 
-  async function load(board) {
+  function select(board) {
     current = board;
     for (const b of document.querySelectorAll('.tabs button')) {
       b.setAttribute('aria-selected', String(b.dataset.board === board));
     }
-    rowsEl.replaceChildren();
+    render(board);
+  }
+
+  // 一次请求取回两个榜单, 切换标签不再请求接口
+  async function init() {
     noteEl.hidden = false;
     noteEl.textContent = L.loading;
     try {
-      const res = await fetch('/api/top?board=' + board);
+      const res = await fetch('/api/top');
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      if (current === board) render(data);
+      snapshot = await res.json();
+      select(current);
     } catch {
-      if (current === board) noteEl.textContent = L.failed;
+      noteEl.textContent = L.failed;
     }
   }
 
   for (const b of document.querySelectorAll('.tabs button')) {
-    b.addEventListener('click', () => load(b.dataset.board));
+    b.addEventListener('click', () => { if (snapshot) select(b.dataset.board); });
   }
-  load('all');
+  init();
 })();
 </script>
 </body>

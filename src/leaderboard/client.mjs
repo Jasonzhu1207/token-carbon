@@ -1,10 +1,12 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import http from 'node:http';
+import crypto from 'node:crypto';
 import { exec } from 'node:child_process';
 import { TimeFilter } from '../collectors/time-filter.mjs';
 
-/** GitHub OAuth App 的 Client ID 是公开信息; Device Flow 不需要 client_secret。 */
+/** GitHub OAuth App 的 Client ID 是公开信息; 设备码登录不需要 client_secret, 网页授权的 client_secret 只在 Worker 端。 */
 export const GITHUB_CLIENT_ID = 'Ov23libQreGDeZAzOAMx';
 export const DEFAULT_API_BASE = 'https://token-carbon.jasonzhu081207.workers.dev';
 
@@ -39,20 +41,25 @@ export function clearSession() {
   }
 }
 
+/** @returns {Promise<boolean>} 浏览器是否成功调起 (无图形环境/命令不存在时为 false) */
 export function openBrowser(url) {
+  if (process.env.TOKEN_CARBON_NO_BROWSER) return Promise.resolve(false);
   const cmd = process.platform === 'win32' ? `start "" "${url}"`
     : process.platform === 'darwin' ? `open "${url}"`
     : `xdg-open "${url}"`;
-  exec(cmd, () => {});
+  return new Promise((resolve) => exec(cmd, (err) => resolve(!err)));
 }
 
+// 网络再差也不能让小票之后的流程卡住
+const NET_TIMEOUT_MS = 15_000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function githubForm(url, params) {
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
-    body: new URLSearchParams(params)
+    body: new URLSearchParams(params),
+    signal: AbortSignal.timeout(NET_TIMEOUT_MS)
   });
   return res.json();
 }
@@ -85,15 +92,89 @@ export async function githubDeviceLogin(onCode) {
   throw new Error('expired');
 }
 
+/** 当前环境是否适合网页授权: 浏览器必须和 CLI 在同一台机器上。 */
+export function webLoginPossible() {
+  if (process.env.SSH_CONNECTION || process.env.SSH_TTY || process.env.CI) return false;
+  if (process.platform === 'linux' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) return false;
+  return true;
+}
+
 async function apiPost(pathname, body, session) {
   const res = await fetch(`${apiBase()}${pathname}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...(session ? { authorization: `Bearer ${session}` } : {}) },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(NET_TIMEOUT_MS)
   });
   let data = null;
   try { data = await res.json(); } catch {}
   return { status: res.status, data: data || {} };
+}
+
+const callbackPage = (ok, msg) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>token-carbon</title><body style="font:15px/1.7 ui-monospace,Consolas,monospace;background:#e7e3da;color:#1c1b18;margin:0;display:grid;place-items:center;min-height:100vh"><main style="background:#faf9f6;padding:32px 36px;max-width:420px;box-shadow:0 14px 30px -18px rgba(0,0,0,.45)"><h1 style="font-size:16px;margin:0 0 10px">${ok ? '✓' : '✗'} token-carbon</h1><p style="margin:0">${msg}</p></main>`;
+
+/**
+ * 网页授权 (Authorization Code + PKCE): 在 127.0.0.1 随机端口临时监听, 浏览器授权后由 Worker 跳回。
+ * 回跳里只有 2 分钟有效的一次性票据, 必须配合本地保存在内存里的 PKCE verifier 才能换成会话。
+ * @param {(info: { url: string, opened: boolean }) => void} onStart
+ * @param {{ timeoutMs?: number }} [opts]
+ * @returns {Promise<Object>} 保存后的会话
+ */
+export async function webLogin(onStart, { timeoutMs = 5 * 60 * 1000 } = {}) {
+  const verifier = crypto.randomBytes(32).toString('base64url');
+  const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+
+  let server;
+  const result = new Promise((resolve, reject) => {
+    server = http.createServer((req, res) => {
+      const u = new URL(req.url, 'http://127.0.0.1');
+      if (u.pathname !== '/callback') { res.writeHead(404).end(); return; }
+      const ticket = u.searchParams.get('ticket');
+      const error = u.searchParams.get('error');
+      const send = (ok, msg) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(callbackPage(ok, msg));
+      if (ticket) { send(true, 'Signed in. You can close this tab and go back to the terminal. / 登录成功，可以关闭此页面回到终端。'); resolve({ ticket }); }
+      else { send(false, 'Sign-in was not completed. / 登录未完成。'); reject(new Error(error === 'access_denied' ? 'access_denied' : error === 'banned' ? 'banned' : 'web_login_failed')); }
+    });
+    server.once('error', reject);
+  });
+  result.catch(() => {});
+
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const timer = setTimeout(() => server.emit('error', new Error('expired')), timeoutMs);
+
+  try {
+    const url = `${apiBase()}/api/auth/start?port=${server.address().port}&challenge=${challenge}`;
+    const opened = await openBrowser(url);
+    onStart({ url, opened });
+    const { ticket } = await result;
+
+    const { status, data } = await apiPost('/api/auth/redeem', { ticket, verifier });
+    if (status !== 200 || !data.session) {
+      const err = new Error(data.error || `login_failed_${status}`);
+      err.code = data.error;
+      throw err;
+    }
+    const s = { session: data.session, login: data.login, id: data.id, exp: data.exp, api: apiBase() };
+    saveSession(s);
+    return s;
+  } finally {
+    clearTimeout(timer);
+    server.closeAllConnections?.();
+    server.close();
+  }
+}
+
+/** Worker 是否配置了网页授权 (没配置时直接走设备码)。 */
+export async function webLoginAvailable() {
+  try {
+    const res = await fetch(`${apiBase()}/api/health`, { signal: AbortSignal.timeout(5000) });
+    return res.ok && (await res.json()).webLogin === true;
+  } catch {
+    return false;
+  }
 }
 
 /** 用 GitHub 令牌换取排行榜会话并保存。 */

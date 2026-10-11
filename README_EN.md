@@ -65,7 +65,7 @@ Messages recorded by more than one tool are de-duplicated.
 | `--json` | Print JSON |
 | `-l, --lang <zh\|en>` | Language, follows the system by default |
 | `--no-color` | Disable colors |
-| `--submit` / `--no-submit` / `--dry-run` / `--logout` | Leaderboard, see below |
+| `--submit` / `--no-submit` / `--dry-run` / `--device` / `--logout` | Leaderboard, see below |
 
 ## How the numbers are computed
 
@@ -90,14 +90,15 @@ The board is at https://token-carbon.jasonzhu081207.workers.dev . It is **option
 
 In an interactive terminal, after the receipt you get two questions, and pressing Enter means yes: join the leaderboard, and open the web poster.
 
-- The first time, you sign in with GitHub Device Flow: enter the code shown in the terminal at github.com/login/device. No permissions are requested; it only proves who you are. The GitHub token is sent to the leaderboard service once to look up your username, and is stored neither on the server nor locally.
-- The only file written locally is `~/.token-carbon/session.json`, a signed session issued by the service, valid for one year. `--logout` deletes it.
+- The first time, you sign in with GitHub in the browser: the terminal opens a page, you click Authorize and go back. No code to copy. No permissions are requested; it only proves who you are. The GitHub token is used once on the server to look up your username, then discarded. It is never stored and never sent to your machine.
+- Over SSH, in CI, on a machine without a display, or if the browser sign-in fails or times out, it falls back to device-code login automatically (enter the code shown in the terminal at github.com/login/device). `--device` forces it.
+- The only file written locally is `~/.token-carbon/session.json`, a signed session issued by the service, valid for one year, good only for submitting your own numbers. `--logout` deletes it.
 - Only aggregates are uploaded, in two groups (all time and last 30 days): input, output and cache read/write token counts, number of turns, active days. No conversation content, file paths, project names or model names. `--dry-run` prints exactly what would be sent, without sending it.
 - One submission per account per UTC day. Resubmitting overwrites, it does not add up.
 - The numbers are self-reported and the server cannot verify them. Obvious fakes are removed by hand and the account is banned.
 - With pipes, CI, `--json` or `--export` it never asks and never uploads. `--no-submit` keeps everything local.
 
-The backend is Cloudflare Workers + D1 + KV, in [leaderboard/](leaderboard/), and fits in the free tier. To run your own, change the GitHub OAuth App client ID in [src/leaderboard/client.mjs](src/leaderboard/client.mjs) and set the `TOKEN_CARBON_API` environment variable to point at your service.
+The backend is Cloudflare Workers + D1 + KV, in [leaderboard/](leaderboard/), and fits in the free tier. To run your own: create a GitHub OAuth App (callback URL `https://<your-domain>/api/auth/callback`, Enable Device Flow), put its client ID in [src/leaderboard/client.mjs](src/leaderboard/client.mjs) and [leaderboard/wrangler.jsonc](leaderboard/wrangler.jsonc), store the secrets with `wrangler secret put GITHUB_CLIENT_SECRET` and `wrangler secret put SESSION_SECRET`, and set the `TOKEN_CARBON_API` environment variable to point at your service.
 
 ## Privacy
 

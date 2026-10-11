@@ -2,7 +2,7 @@ import readline from 'node:readline/promises';
 import { CollectorRegistry } from '../collectors/registry.mjs';
 import {
   apiBase, buildSubmission, clearSession, exchangeSession, githubDeviceLogin,
-  loadSession, openBrowser, submit
+  loadSession, openBrowser, submit, webLogin, webLoginAvailable, webLoginPossible
 } from './client.mjs';
 
 /** 回车默认 yes。 */
@@ -33,25 +33,55 @@ export function createPrompter() {
   };
 }
 
-async function ensureSession(t) {
-  let session = loadSession();
+function reportLoginError(t, err) {
+  if (err.code === 'banned' || err.message === 'banned') console.log(t.banned);
+  else if (err.message === 'access_denied') console.log(t.loginDenied);
+  else if (err.message === 'expired') console.log(t.loginExpired);
+  else console.log(t.loginFailed(err.message));
+}
+
+/** 优先网页授权 (点一下即可); 不适用或失败时退回设备码。 */
+async function ensureSession(t, { device = false } = {}) {
+  const session = loadSession();
   if (session) return session;
 
-  console.log(`\n${t.loginTitle}`);
+  const forceDevice = device || process.env.TOKEN_CARBON_LOGIN === 'device';
+  if (!forceDevice && webLoginPossible() && (await webLoginAvailable())) {
+    console.log(`
+${t.loginWebTitle}`);
+    try {
+      const s = await webLogin(({ url, opened }) => {
+        console.log(opened ? t.loginWebOpened : t.loginWebManual(url));
+        console.log(t.loginWaiting);
+      });
+      console.log(t.loginDone(s.login));
+      return s;
+    } catch (err) {
+      // 用户明确拒绝或被封禁时不再重试; 其余情况 (超时/网络/配置) 退回设备码
+      if (err.message === 'access_denied' || err.message === 'banned' || err.code === 'banned') {
+        reportLoginError(t, err);
+        return null;
+      }
+      console.log(t.loginWebFallback);
+    }
+  }
+  return deviceLogin(t);
+}
+
+async function deviceLogin(t) {
+  console.log(`
+${t.loginTitle}`);
   try {
     const ghToken = await githubDeviceLogin(({ userCode, verificationUri }) => {
       console.log(t.loginStep(verificationUri, userCode));
       console.log(t.loginWaiting);
       openBrowser(verificationUri);
     });
-    session = await exchangeSession(ghToken);
+    const session = await exchangeSession(ghToken);
     console.log(t.loginDone(session.login));
     return session;
   } catch (err) {
-    if (err.code === 'banned') console.log(t.banned);
-    else if (err.message === 'access_denied') console.log(t.loginDenied);
-    else if (err.message === 'expired') console.log(t.loginExpired);
-    else console.log(t.loginFailed(err.message));
+    reportLoginError(t, err);
     return null;
   }
 }
@@ -60,9 +90,9 @@ async function ensureSession(t) {
  * 参与排行榜的完整流程: 登录(仅首次) -> 构建载荷 -> 提交 -> 显示名次。
  * 任何失败都只打印提示, 不影响小票输出。
  * @param {Object} data - runVibeCarbon 的结果
- * @param {{ dryRun?: boolean }} [opts]
+ * @param {{ dryRun?: boolean, device?: boolean }} [opts]
  */
-export async function joinLeaderboard(data, { dryRun = false } = {}) {
+export async function joinLeaderboard(data, { dryRun = false, device = false } = {}) {
   const t = data.i18n.t.leaderboard;
   try {
     if (dryRun) {
@@ -72,7 +102,7 @@ export async function joinLeaderboard(data, { dryRun = false } = {}) {
       return;
     }
 
-    const session = await ensureSession(t);
+    const session = await ensureSession(t, { device });
     if (!session) return;
 
     const payload = await buildSubmission(data, new CollectorRegistry());

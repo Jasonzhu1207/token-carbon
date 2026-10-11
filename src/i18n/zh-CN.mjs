@@ -93,6 +93,11 @@ export default {
     askJoin: '🏆 是否加入碳排放排行榜？[Y/n] ',
     disclosure: '将以你的 GitHub 身份上传聚合数字: 全部历史 + 最近 30 天的 token 用量、对话轮数、活跃天数。不含对话内容、文件路径、项目名。每个 UTC 日最多提交一次，重复提交会覆盖而不是累加。',
     askWeb: '🌐 是否在浏览器中打开高清小票海报？[Y/n] ',
+    loginWebTitle: '需要用 GitHub 登录一次才能上榜 (不申请任何权限，只用来确认你是谁):',
+    loginWebOpened: '  已在浏览器中打开 GitHub 授权页，请点击授权。',
+    loginWebManual: (url) => `  请在浏览器中打开这个链接完成授权:
+  ${url}`,
+    loginWebFallback: '  网页授权没有完成，改用验证码登录。',
     loginTitle: '需要用 GitHub 登录一次才能上榜 (不申请任何权限，只用来确认你是谁):',
     loginStep: (uri, code) => `  请在浏览器打开 ${uri} 并输入验证码: ${code}`,
     loginWaiting: '  等待授权中… (按 Ctrl+C 取消)',
