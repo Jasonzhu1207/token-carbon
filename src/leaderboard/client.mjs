@@ -9,7 +9,8 @@ import { AGENT_KEYS } from './agents.mjs';
 
 /** GitHub OAuth App 的 Client ID 是公开信息; 设备码登录不需要 client_secret, 网页授权的 client_secret 只在 Worker 端。 */
 export const GITHUB_CLIENT_ID = 'Ov23libQreGDeZAzOAMx';
-export const DEFAULT_API_BASE = 'https://token-carbon.jasonzhu081207.workers.dev';
+export const DEFAULT_API_BASE = 'https://tokencarbon.si';
+export const LEGACY_API_BASE = 'https://token-carbon.jasonzhu081207.workers.dev';
 
 export function apiBase() {
   return (process.env.TOKEN_CARBON_API || DEFAULT_API_BASE).replace(/\/+$/, '');
@@ -22,7 +23,8 @@ function sessionFile() {
 export function loadSession() {
   try {
     const s = JSON.parse(fs.readFileSync(sessionFile(), 'utf8'));
-    if (s && typeof s.session === 'string' && s.exp > Date.now() / 1000 && s.api === apiBase()) return s;
+    const validApi = s.api === apiBase() || (apiBase() === DEFAULT_API_BASE && s.api === LEGACY_API_BASE);
+    if (s && typeof s.session === 'string' && s.exp > Date.now() / 1000 && validApi) return s;
   } catch {}
   return null;
 }

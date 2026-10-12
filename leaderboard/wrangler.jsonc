@@ -3,8 +3,19 @@
   "main": "src/worker.mjs",
   "compatibility_date": "2026-10-11",
   "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "tokencarbon.si",
+      "custom_domain": true
+    },
+    {
+      "pattern": "board.tokencarbon.si",
+      "custom_domain": true
+    }
+  ],
   "vars": {
-    "GITHUB_CLIENT_ID": "Ov23libQreGDeZAzOAMx"
+    "GITHUB_CLIENT_ID": "Ov23libQreGDeZAzOAMx",
+    "PUBLIC_ORIGIN": "https://tokencarbon.si"
   },
   "preview_urls": false,
   // 静态页面(免费不限量)直接由 assets 提供, 只有 /api/* 才会唤醒 Worker, 消耗免费的 10 万次/天额度

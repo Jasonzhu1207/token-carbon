@@ -94,7 +94,7 @@ The real figure depends on the model, the data center and its power mix, and can
 
 ## Leaderboard
 
-The board is at https://token-carbon.jasonzhu081207.workers.dev . It's **optional**, and nothing is uploaded without asking first.
+The board is at https://tokencarbon.si . It's **optional**, and nothing is uploaded without asking first.
 
 In an interactive terminal the receipt is followed by two prompts: join the leaderboard, and open the poster in a browser. Enter means yes to both.
 
