@@ -48,8 +48,7 @@ export class CollectorRegistry {
     ]);
 
     // 3. 合并全量明细与按工具汇总
-    const allRecords = [
-      ...ccResult.records,
+    const nativeRecords = [
       ...codexRes.records,
       ...claudeRes.records,
       ...opencodeRes.records,
@@ -57,6 +56,23 @@ export class CollectorRegistry {
       ...antigravityRes.records,
       ...dshRes.records
     ];
+    // CC-Switch 从 Claude Code 日志导入的行 id 是 "session:<消息 id>", 原生日志里已有的不再重复计
+    const nativeIds = new Set(nativeRecords.map((r) => r.id));
+    const ccRecords = ccResult.records.filter((r) => !nativeIds.has(String(r.id).replace(/^session:/, '')));
+    const liveRecords = [...ccRecords, ...nativeRecords];
+
+    // CC-Switch 的按天汇总只在"这个工具这一天没有任何明细"时才补上, 宁可少算不重复算
+    const localDay = (ms) => {
+      const d = new Date(ms);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const appOf = (r) => {
+      const app = r.appType?.toLowerCase();
+      return APP_ALIASES[app] || app;
+    };
+    const coveredDays = new Set(liveRecords.map((r) => appOf(r) + '|' + localDay(r.timestamp)));
+    const rollups = (ccResult.rollups || []).filter((r) => !coveredDays.has(appOf(r) + '|' + r.date));
+    const allRecords = [...liveRecords, ...rollups];
 
     // 按应用工具划分明细汇总
     const byApp = {
@@ -71,11 +87,12 @@ export class CollectorRegistry {
 
     const overallTokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 };
     const dateSet = new Set();
+    let totalTurns = 0;
     const modelStats = {};
 
     for (const r of allRecords) {
-      const app = r.appType?.toLowerCase();
-      const appKey = byApp[APP_ALIASES[app] || app] ? APP_ALIASES[app] || app : 'other';
+      const appKey = byApp[appOf(r)] ? appOf(r) : 'other';
+      const turns = r.turns ?? 1;
       const inp = r.tokens.input;
       const out = r.tokens.output;
       const cRead = r.tokens.cacheRead;
@@ -86,7 +103,8 @@ export class CollectorRegistry {
       byApp[appKey].cacheRead += cRead;
       byApp[appKey].cacheWrite += cWrite;
       byApp[appKey].total += (inp + out);
-      byApp[appKey].turns += 1;
+      byApp[appKey].turns += turns;
+      totalTurns += turns;
 
       overallTokens.input += inp;
       overallTokens.output += out;
@@ -115,7 +133,7 @@ export class CollectorRegistry {
         isAll: timeFilter.isAll
       },
       stats: {
-        totalTurns: allRecords.length,
+        totalTurns,
         activeDays: dateSet.size,
         elapsedMs
       },
