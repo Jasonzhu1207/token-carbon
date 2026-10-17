@@ -39,9 +39,7 @@ export class ClaudeCollector extends BaseCollector {
       return { ...emptyResult, exists: true };
     }
 
-    const records = [];
-    const seenMessageIds = new Set();
-    const tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 };
+    const bestEntries = new Map();
 
     for (const filePath of files) {
       let fileStat = null;
@@ -66,24 +64,11 @@ export class ClaudeCollector extends BaseCollector {
       });
 
       for await (const line of rl) {
-        if (!line || !line.includes('"assistant"') || !line.includes('"usage"')) continue;
+        if (!line || !line.includes('assistant') || !line.includes('usage')) continue;
         try {
           const obj = JSON.parse(line);
           if (obj.type === 'assistant' && obj.message?.usage) {
-            const msgId = obj.message.id || obj.uuid;
-            if (msgId) {
-              if (seenMessageIds.has(msgId)) {
-                // 已处理过该 message.id，跳过
-                continue;
-              }
-              seenMessageIds.add(msgId);
-            }
-
-            const parsedTime = obj.timestamp ? Date.parse(obj.timestamp) : null;
-            const timestamp = (parsedTime && !Number.isNaN(parsedTime)) ? parsedTime : (fileStat ? fileStat.mtimeMs : Date.now());
-            if (!timeFilter.includes(timestamp)) {
-              continue;
-            }
+            if (obj.isApiErrorMessage || obj.message.model === '<synthetic>') continue;
 
             const u = obj.message.usage;
             const inp = Number(u.input_tokens) || 0;
@@ -91,34 +76,65 @@ export class ClaudeCollector extends BaseCollector {
             const cRead = Number(u.cache_read_input_tokens) || 0;
             const cWrite = Number(u.cache_creation_input_tokens) || 0;
 
-            const totalInp = inp + cRead;
-            const totalTok = totalInp + out;
+            if (inp + out + cRead + cWrite === 0) continue;
 
-            tokens.input += totalInp;
-            tokens.output += out;
-            tokens.cacheRead += cRead;
-            tokens.cacheWrite += cWrite;
-            tokens.total += totalTok;
+            const msgId = obj.message.id || obj.uuid;
+            if (!msgId) continue;
 
-            records.push({
-              source: 'claude',
-              appType: 'claude',
-              id: msgId || `claude:${records.length}`,
-              timestamp,
-              model: obj.message.model || 'claude',
-              tokens: {
-                input: totalInp,
-                output: out,
-                cacheRead: cRead,
-                cacheWrite: cWrite,
-                total: totalTok
-              }
-            });
+            const stop = obj.message.stop_reason ?? null;
+            const existing = bestEntries.get(msgId);
+            if (!existing || (stop && !existing.stop) || (Boolean(stop) === Boolean(existing.stop) && out > existing.out)) {
+              const parsedTime = obj.timestamp ? Date.parse(obj.timestamp) : null;
+              const timestamp = (parsedTime && !Number.isNaN(parsedTime)) ? parsedTime : (fileStat ? fileStat.mtimeMs : Date.now());
+
+              const totalInp = inp + cRead;
+              const totalTok = totalInp + cWrite + out;
+
+              bestEntries.set(msgId, {
+                id: msgId,
+                timestamp,
+                model: obj.message.model || 'claude',
+                inp: totalInp,
+                out,
+                cRead,
+                cWrite,
+                total: totalTok,
+                stop
+              });
+            }
           }
         } catch {
           // 忽略单行破损 JSON
         }
       }
+    }
+
+    const records = [];
+    const tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 };
+
+    for (const e of bestEntries.values()) {
+      if (!timeFilter.includes(e.timestamp)) continue;
+
+      tokens.input += e.inp;
+      tokens.output += e.out;
+      tokens.cacheRead += e.cRead;
+      tokens.cacheWrite += e.cWrite;
+      tokens.total += e.total;
+
+      records.push({
+        source: 'claude',
+        appType: 'claude',
+        id: e.id,
+        timestamp: e.timestamp,
+        model: e.model,
+        tokens: {
+          input: e.inp,
+          output: e.out,
+          cacheRead: e.cRead,
+          cacheWrite: e.cWrite,
+          total: e.total
+        }
+      });
     }
 
     return {

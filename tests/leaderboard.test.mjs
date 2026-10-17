@@ -65,9 +65,9 @@ test('validate - agents are optional and normalised to compact pairs', () => {
 
 test('validate - agents must be consistent with the window totals', () => {
   const agents = (all, d30 = {}) => ({ all: win, d30: win, agents: { all, d30 } });
-  // win: input 100 + output 50 = 150 tokens, 3 turns
-  assert.equal(parseSubmission(agents({ codex: { tokens: 151, turns: 1 } })).ok, false);
-  assert.equal(parseSubmission(agents({ codex: { tokens: 100, turns: 2 }, claude: { tokens: 51, turns: 1 } })).ok, false);
+  // win: input 100 + output 50 + cacheWrite 5 = 155 tokens, 3 turns
+  assert.equal(parseSubmission(agents({ codex: { tokens: 156, turns: 1 } })).ok, false);
+  assert.equal(parseSubmission(agents({ codex: { tokens: 100, turns: 2 }, claude: { tokens: 56, turns: 1 } })).ok, false);
   assert.equal(parseSubmission(agents({ codex: { tokens: 100, turns: 4 } })).ok, false);
   assert.equal(parseSubmission(agents({ codex: { tokens: -1, turns: 1 } })).ok, false);
   assert.equal(parseSubmission(agents({ codex: { tokens: 1.5, turns: 1 } })).ok, false);

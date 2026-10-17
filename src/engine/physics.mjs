@@ -66,7 +66,7 @@ export function calculatePhysics({ input = 0, output = 0, cacheRead = 0, cacheWr
       cacheRead,
       cacheWrite,
       uncachedInput,
-      total: input + output
+      total: input + cacheWrite + output
     },
     energy: {
       itWh: itEnergyWh,

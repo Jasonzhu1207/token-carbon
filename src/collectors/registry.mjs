@@ -31,24 +31,17 @@ export class CollectorRegistry {
   async collectAll(timeFilter) {
     const startMs = Date.now();
 
-    // 1. 优先采集 CC-Switch (获取已被 CC-Switch 记录的 sessionId 集合)
-    const ccResult = await this.ccSwitch.collect(timeFilter);
-    const recordedSessions = ccResult.sessionIds || new Set();
-
-    // 2. 并行采集其它本地原生采集器 (Codex 自动排除 CC-Switch 已收录会话)
-    // CC-Switch 记 Grok 会话有两种 id: 自己导入的是会话目录名, 走代理的带 grokbuild_ 前缀
-    const grokSessions = new Set([...recordedSessions].map((id) => id.replace(/^grokbuild_/, '')));
+    // 仅原生采集各工具本身的本地日志与数据库
     const [codexRes, claudeRes, opencodeRes, grokRes, antigravityRes, dshRes] = await Promise.all([
-      this.codex.collect(timeFilter, recordedSessions),
+      this.codex.collect(timeFilter),
       this.claude.collect(timeFilter),
       this.opencode.collect(timeFilter),
-      this.grok.collect(timeFilter, grokSessions),
+      this.grok.collect(timeFilter),
       this.antigravity.collect(timeFilter),
       this.dsh.collect(timeFilter)
     ]);
 
-    // 3. 合并全量明细与按工具汇总
-    const nativeRecords = [
+    const allRecords = [
       ...codexRes.records,
       ...claudeRes.records,
       ...opencodeRes.records,
@@ -56,23 +49,11 @@ export class CollectorRegistry {
       ...antigravityRes.records,
       ...dshRes.records
     ];
-    // CC-Switch 从 Claude Code 日志导入的行 id 是 "session:<消息 id>", 原生日志里已有的不再重复计
-    const nativeIds = new Set(nativeRecords.map((r) => r.id));
-    const ccRecords = ccResult.records.filter((r) => !nativeIds.has(String(r.id).replace(/^session:/, '')));
-    const liveRecords = [...ccRecords, ...nativeRecords];
 
-    // CC-Switch 的按天汇总只在"这个工具这一天没有任何明细"时才补上, 宁可少算不重复算
-    const localDay = (ms) => {
-      const d = new Date(ms);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    };
     const appOf = (r) => {
       const app = r.appType?.toLowerCase();
       return APP_ALIASES[app] || app;
     };
-    const coveredDays = new Set(liveRecords.map((r) => appOf(r) + '|' + localDay(r.timestamp)));
-    const rollups = (ccResult.rollups || []).filter((r) => !coveredDays.has(appOf(r) + '|' + r.date));
-    const allRecords = [...liveRecords, ...rollups];
 
     // 按应用工具划分明细汇总
     const byApp = {
@@ -97,12 +78,13 @@ export class CollectorRegistry {
       const out = r.tokens.output;
       const cRead = r.tokens.cacheRead;
       const cWrite = r.tokens.cacheWrite;
+      const totalTok = inp + cWrite + out;
 
       byApp[appKey].input += inp;
       byApp[appKey].output += out;
       byApp[appKey].cacheRead += cRead;
       byApp[appKey].cacheWrite += cWrite;
-      byApp[appKey].total += (inp + out);
+      byApp[appKey].total += totalTok;
       byApp[appKey].turns += turns;
       totalTurns += turns;
 
@@ -110,7 +92,7 @@ export class CollectorRegistry {
       overallTokens.output += out;
       overallTokens.cacheRead += cRead;
       overallTokens.cacheWrite += cWrite;
-      overallTokens.total += (inp + out);
+      overallTokens.total += totalTok;
 
       if (r.timestamp) {
         const dStr = new Date(r.timestamp).toISOString().slice(0, 10);
@@ -118,7 +100,7 @@ export class CollectorRegistry {
       }
 
       if (r.model) {
-        modelStats[r.model] = (modelStats[r.model] || 0) + (inp + out);
+        modelStats[r.model] = (modelStats[r.model] || 0) + totalTok;
       }
     }
 
@@ -141,7 +123,6 @@ export class CollectorRegistry {
       byApp,
       modelStats,
       collectors: {
-        ccSwitch: { exists: ccResult.exists, count: ccResult.records.length },
         codex: { exists: codexRes.exists, count: codexRes.records.length },
         claude: { exists: claudeRes.exists, count: claudeRes.records.length },
         opencode: { exists: opencodeRes.exists, count: opencodeRes.records.length },

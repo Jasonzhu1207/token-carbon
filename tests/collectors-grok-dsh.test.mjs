@@ -113,39 +113,26 @@ test('DSH - splitZstdFrames stops at a torn tail and at garbage', () => {
   assert.equal(splitZstdFrames(Buffer.alloc(0)).length, 0);
 });
 
-test('Registry - CC-Switch grokbuild rows count as Grok Build and dsh is its own tool', async () => {
+test('Registry - aggregates native collectors with cacheWrite and correct tool mapping', async () => {
   const reg = new CollectorRegistry({ grok: path.join(os.tmpdir(), 'tc-none-grok'), dsh: path.join(os.tmpdir(), 'tc-none-dsh') });
-  reg.ccSwitch.collect = async () => ({
-    exists: true, sessionIds: new Set(), appTypes: new Set(['grokbuild']),
-    records: [{ source: 'cc-switch', appType: 'grokbuild', id: 'r1', timestamp: Date.now(), model: 'grok-4.5-build', tokens: { input: 10, output: 5, cacheRead: 0, cacheWrite: 0, total: 15 } }]
+  const tok = (i, o, cr = 0, cw = 0) => ({ input: i + cr, output: o, cacheRead: cr, cacheWrite: cw, total: i + cr + cw + o });
+  reg.grok.collect = async () => ({
+    exists: true, records: [{ source: 'grok', appType: 'grok', id: 'g1', timestamp: Date.now(), model: 'grok-4.5-build', tokens: tok(10, 5) }]
   });
-  for (const k of ['codex', 'claude', 'opencode', 'antigravity']) reg[k].collect = async () => ({ exists: false, records: [] });
+  reg.dsh.collect = async () => ({
+    exists: true, records: [{ source: 'dsh', appType: 'dsh', id: 'd1', timestamp: Date.now(), model: 'deepseek-v4-pro', tokens: tok(20, 10, 50, 0) }]
+  });
+  reg.claude.collect = async () => ({
+    exists: true, records: [{ source: 'claude', appType: 'claude', id: 'c1', timestamp: Date.now(), model: 'claude-sonnet-5.5', tokens: tok(10, 5, 20, 30) }]
+  });
+  for (const k of ['codex', 'opencode', 'antigravity']) reg[k].collect = async () => ({ exists: false, records: [] });
   const r = await reg.collectAll(all);
   assert.equal(r.byApp.grok.total, 15);
   assert.equal(r.byApp.grok.turns, 1);
-  assert.equal(r.byApp.other.total, 0);
-  assert.equal(r.byApp.dsh.total, 0);
-});
-
-test('Registry - CC-Switch daily rollups fill days with no detail; Claude rows imported by CC-Switch are not double counted', async () => {
-  const reg = new CollectorRegistry({ grok: path.join(os.tmpdir(), 'tc-none-grok'), dsh: path.join(os.tmpdir(), 'tc-none-dsh') });
-  const tok = (n) => ({ input: n, output: 0, cacheRead: 0, cacheWrite: 0, total: n });
-  const noon = (d) => new Date(d + 'T12:00:00').getTime();
-  reg.ccSwitch.collect = async () => ({
-    exists: true, sessionIds: new Set(), appTypes: new Set(),
-    records: [{ source: 'cc-switch', appType: 'claude', id: 'session:msg_1', timestamp: noon('2026-10-11'), model: 'x', tokens: tok(100) }],
-    rollups: [
-      { source: 'cc-switch-rollup', appType: 'grokbuild', id: 'r1', date: '2026-08-07', timestamp: noon('2026-08-07'), turns: 2, model: 'grok-4.5', tokens: tok(42170) },
-      // 这天原生日志里已有 opencode 明细, 汇总行不应再算
-      { source: 'cc-switch-rollup', appType: 'opencode', id: 'r2', date: '2026-04-05', timestamp: noon('2026-04-05'), turns: 13, model: 'x', tokens: tok(999) }
-    ]
-  });
-  reg.claude.collect = async () => ({ exists: true, records: [{ source: 'claude', appType: 'claude', id: 'msg_1', timestamp: noon('2026-10-11'), model: 'x', tokens: tok(100) }] });
-  reg.opencode.collect = async () => ({ exists: true, records: [{ source: 'opencode', appType: 'opencode', id: 'o1', timestamp: noon('2026-04-05'), model: 'x', tokens: tok(5) }] });
-  for (const k of ['codex', 'antigravity']) reg[k].collect = async () => ({ exists: false, records: [] });
-  const r = await reg.collectAll(all);
-  assert.deepEqual([r.byApp.grok.total, r.byApp.grok.turns], [42170, 2]);
-  assert.deepEqual([r.byApp.claude.total, r.byApp.claude.turns], [100, 1]);
-  assert.deepEqual([r.byApp.opencode.total, r.byApp.opencode.turns], [5, 1]);
-  assert.equal(r.stats.totalTurns, 4);
+  assert.equal(r.byApp.dsh.total, 80);
+  assert.equal(r.byApp.dsh.cacheRead, 50);
+  assert.equal(r.byApp.claude.total, 65);
+  assert.equal(r.byApp.claude.cacheWrite, 30);
+  assert.equal(r.tokens.total, 15 + 80 + 65);
+  assert.equal(r.stats.totalTurns, 3);
 });

@@ -55,13 +55,15 @@ export class OpenCodeCollector extends BaseCollector {
           const out = Number(d.tokens.output) || 0;
           const cRead = Number(d.tokens.cache?.read) || 0;
           const cWrite = Number(d.tokens.cache?.write) || 0;
+          const reasoning = Number(d.tokens.reasoning) || 0;
           const timestamp = Number(row.time_created) || d.time?.created || Date.now();
 
-          const totalInp = inp >= cRead ? inp : (inp + cRead);
-          const totalTok = totalInp + out;
+          const totalInp = inp + cRead;
+          const totalOut = out + reasoning;
+          const totalTok = totalInp + cWrite + totalOut;
 
           tokens.input += totalInp;
-          tokens.output += out;
+          tokens.output += totalOut;
           tokens.cacheRead += cRead;
           tokens.cacheWrite += cWrite;
           tokens.total += totalTok;
@@ -74,7 +76,7 @@ export class OpenCodeCollector extends BaseCollector {
             model: d.modelID || 'opencode',
             tokens: {
               input: totalInp,
-              output: out,
+              output: totalOut,
               cacheRead: cRead,
               cacheWrite: cWrite,
               total: totalTok

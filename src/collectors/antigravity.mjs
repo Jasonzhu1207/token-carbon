@@ -67,6 +67,7 @@ function decodeProtoFields(buf) {
 export class AntigravityCollector extends BaseCollector {
   constructor(customBaseDir = null) {
     super('antigravity');
+    this.customBaseDir = customBaseDir;
     this.baseDir = customBaseDir || path.join(this.home, '.gemini', 'antigravity');
   }
 
@@ -78,32 +79,34 @@ export class AntigravityCollector extends BaseCollector {
       tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }
     };
 
-    if (!this.exists(this.baseDir)) {
-      return emptyResult;
-    }
+    const baseDirs = this.customBaseDir
+      ? [this.baseDir]
+      : [this.baseDir, path.join(this.home, '.gemini', 'antigravity-ide')];
 
-    const convDir = path.join(this.baseDir, 'conversations');
-    if (!this.exists(convDir)) {
-      return emptyResult;
-    }
-
-    let dbFiles = [];
-    try {
-      dbFiles = fs.readdirSync(convDir).filter(f => f.endsWith('.db'));
-    } catch {
-      return emptyResult;
+    const dbFiles = [];
+    for (const bDir of baseDirs) {
+      if (!this.exists(bDir)) continue;
+      const convDir = path.join(bDir, 'conversations');
+      if (!this.exists(convDir)) continue;
+      try {
+        const files = fs.readdirSync(convDir).filter(f => f.endsWith('.db'));
+        for (const f of files) {
+          dbFiles.push({ convDir, fileName: f, dbPath: path.join(convDir, f) });
+        }
+      } catch {}
     }
 
     if (dbFiles.length === 0) {
-      return { ...emptyResult, exists: true };
+      return emptyResult;
     }
 
     const records = [];
+    const seenStepIds = new Set();
     const tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 };
     let scannedFiles = 0;
 
-    for (const fileName of dbFiles) {
-      const dbPath = path.join(convDir, fileName);
+    for (const item of dbFiles) {
+      const { dbPath, fileName } = item;
       const convId = fileName.replace(/\.db$/, '');
 
       let stat = null;
@@ -123,6 +126,10 @@ export class AntigravityCollector extends BaseCollector {
 
         const rows = db.prepare("SELECT idx, metadata FROM steps WHERE metadata IS NOT NULL").all();
         for (const row of rows) {
+          const stepKey = `${convId}:${row.idx}`;
+          if (seenStepIds.has(stepKey)) continue;
+          seenStepIds.add(stepKey);
+
           try {
             const metaFields = decodeProtoFields(Buffer.from(row.metadata));
             const f9 = metaFields.find(f => f.fieldNum === 9);
@@ -150,13 +157,7 @@ export class AntigravityCollector extends BaseCollector {
               continue;
             }
 
-            // 读取模型名称 (field 9.7)
-            let model = 'antigravity';
-            const fModel = sub9.find(x => x.fieldNum === 7);
-            if (fModel && fModel.sub) {
-              const str = Buffer.from(fModel.sub).toString('utf8');
-              if (str) model = str;
-            }
+            const model = 'antigravity';
 
             const totalInput = inTok + cacheTok;
             const totalTokens = totalInput + outTok;
@@ -169,7 +170,7 @@ export class AntigravityCollector extends BaseCollector {
             records.push({
               source: 'antigravity',
               appType: 'antigravity',
-              id: `${convId}:${row.idx}`,
+              id: stepKey,
               sessionId: convId,
               timestamp: timestampMs,
               model,

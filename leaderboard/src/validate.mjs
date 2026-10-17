@@ -46,7 +46,7 @@ function parseAgentWindow(raw, name, win) {
     tokens += s.tokens;
     turns += s.turns;
   }
-  if (tokens > win.input + win.output) return { error: `agents.${name} tokens exceed the window total` };
+  if (tokens > win.input + win.output + (win.cacheWrite || 0)) return { error: `agents.${name} tokens exceed the window total` };
   if (turns > win.turns) return { error: `agents.${name} turns exceed the window total` };
   return { value: out };
 }

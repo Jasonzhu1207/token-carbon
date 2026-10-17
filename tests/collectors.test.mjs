@@ -62,7 +62,7 @@ test('Collectors - OpenCode only counts assistant role messages', async () => {
 
     assert.equal(res.records.length, 1);
     assert.equal(res.records[0].id, 'm2');
-    assert.equal(res.tokens.input, 1200);
+    assert.equal(res.tokens.input, 1500);
     assert.equal(res.tokens.output, 80);
     assert.equal(res.tokens.cacheRead, 300);
   } finally {
