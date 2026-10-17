@@ -39,27 +39,23 @@ Carbon                                 258.282 kg CO2e
 Needs Node.js 22 or newer. No npm dependencies.
 
 ```bash
-npx token-carbon            # calendar year 2026 by default
-npx token-carbon --web      # open the poster in a browser, save as PNG / SVG
-npx token-carbon --all      # everything
-npx token-carbon --days 30  # last 30 days
+npx token-carbon
 ```
+
+Run directly: prints the thermal receipt in your terminal, then automatically prompts whether to join the leaderboard and open the poster in your browser (press Enter to confirm).
 
 ## What it reads
 
-Session logs that already exist on your machine, opened read-only:
+Pure standalone local collection. Opens original session logs that already exist on your machine, read-only:
 
-| Tool | Location |
+| Tool | Local Log Location |
 | :-- | :-- |
 | Codex CLI / IDE | `~/.codex/sessions`, `archived_sessions` |
 | Claude Code | `~/.claude/projects` |
 | OpenCode | `~/.local/share/opencode/opencode.db` |
-| Google Antigravity | `~/.gemini/antigravity/conversations` |
-| CC-Switch | `~/.cc-switch/cc-switch.db` |
+| Google Antigravity | `~/.gemini/antigravity/conversations`, `antigravity-ide/conversations` |
 | Grok Build | `~/.grok/sessions`, `archived_sessions` (or `$GROK_HOME`) |
 | DeepSeek Harness | `~/.dsh/sessions` (or `$DSH_HOME`) |
-
-Messages recorded by more than one tool are de-duplicated.
 
 ## Options
 

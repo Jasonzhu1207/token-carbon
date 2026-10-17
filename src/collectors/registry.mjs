@@ -1,4 +1,3 @@
-import { CcSwitchCollector } from './cc-switch.mjs';
 import { CodexCollector } from './codex.mjs';
 import { ClaudeCollector } from './claude.mjs';
 import { OpenCodeCollector } from './opencode.mjs';
@@ -6,15 +5,14 @@ import { GrokCollector } from './grok.mjs';
 import { AntigravityCollector } from './antigravity.mjs';
 import { DshCollector } from './dsh.mjs';
 
-// CC-Switch 里的 app_type 和本工具的工具名不完全一样
+// 工具名别名映射
 const APP_ALIASES = { grokbuild: 'grok' };
 
 /**
- * 采集器注册中心与双轨数据调度器
+ * 采集器注册中心
  */
 export class CollectorRegistry {
   constructor(customPaths = {}) {
-    this.ccSwitch = new CcSwitchCollector(customPaths.ccSwitch);
     this.codex = new CodexCollector(customPaths.codex);
     this.claude = new ClaudeCollector(customPaths.claude);
     this.opencode = new OpenCodeCollector(customPaths.opencode);

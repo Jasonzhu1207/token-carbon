@@ -39,27 +39,23 @@ IT 设备耗电                                524.963 kWh
 需要 Node.js 22 或更新版本，没有 npm 依赖。
 
 ```bash
-npx token-carbon            # 默认统计 2026 全年
-npx token-carbon --web      # 在浏览器里打开海报，可存 PNG / SVG
-npx token-carbon --all      # 全部历史
-npx token-carbon --days 30  # 最近 30 天
+npx token-carbon
 ```
+
+直接运行即可：在终端打印小票后，会自动交互询问是否加入排行榜，以及是否在浏览器中打开海报小票（默认直接回车确认）。
 
 ## 读取哪些数据
 
-只读本机已有的会话记录，不会写入这些目录：
+纯本地独立采集，只以只读方式读取各工具在本机生成的原始会话记录，不会写入这些目录：
 
-| 工具 | 位置 |
+| 工具 | 本地日志位置 |
 | :-- | :-- |
 | Codex CLI / IDE | `~/.codex/sessions`、`archived_sessions` |
 | Claude Code | `~/.claude/projects` |
 | OpenCode | `~/.local/share/opencode/opencode.db` |
-| Google Antigravity | `~/.gemini/antigravity/conversations` |
-| CC-Switch | `~/.cc-switch/cc-switch.db` |
+| Google Antigravity | `~/.gemini/antigravity/conversations`、`antigravity-ide/conversations` |
 | Grok Build | `~/.grok/sessions`、`archived_sessions`（或 `$GROK_HOME`） |
 | DeepSeek Harness | `~/.dsh/sessions`（或 `$DSH_HOME`） |
-
-同一条消息被多个工具记录时会去重。
 
 ## 参数
 
