@@ -10,6 +10,7 @@ import { OpenCodeCollector } from '../src/collectors/opencode.mjs';
 import { AntigravityCollector } from '../src/collectors/antigravity.mjs';
 import { GrokCollector } from '../src/collectors/grok.mjs';
 import { DshCollector } from '../src/collectors/dsh.mjs';
+import { DevinCollector } from '../src/collectors/devin.mjs';
 import { TimeFilter } from '../src/collectors/time-filter.mjs';
 
 test('Safety - BaseCollector must not expose write methods', () => {
@@ -55,7 +56,8 @@ test('Safety - All collectors run in read-only mode against live directories', a
       new OpenCodeCollector(),
       new AntigravityCollector(),
       new GrokCollector(),
-      new DshCollector()
+      new DshCollector(),
+      new DevinCollector()
     ];
 
     for (const c of collectors) {

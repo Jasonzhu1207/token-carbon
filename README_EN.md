@@ -56,6 +56,7 @@ Pure standalone local collection. Opens original session logs that already exist
 | Google Antigravity | `~/.gemini/antigravity/conversations`, `antigravity-ide/conversations` |
 | Grok Build | `~/.grok/sessions`, `archived_sessions` (or `$GROK_HOME`) |
 | DeepSeek Harness | `~/.dsh/sessions` (or `$DSH_HOME`) |
+| Devin | `~/.local/share/devin/cli/sessions.db` (or `$DEVIN_HOME`) |
 
 ## Options
 

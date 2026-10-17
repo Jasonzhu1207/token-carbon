@@ -125,7 +125,7 @@ test('Registry - aggregates native collectors with cacheWrite and correct tool m
   reg.claude.collect = async () => ({
     exists: true, records: [{ source: 'claude', appType: 'claude', id: 'c1', timestamp: Date.now(), model: 'claude-sonnet-5.5', tokens: tok(10, 5, 20, 30) }]
   });
-  for (const k of ['codex', 'opencode', 'antigravity']) reg[k].collect = async () => ({ exists: false, records: [] });
+  for (const k of ['codex', 'opencode', 'antigravity', 'devin']) reg[k].collect = async () => ({ exists: false, records: [] });
   const r = await reg.collectAll(all);
   assert.equal(r.byApp.grok.total, 15);
   assert.equal(r.byApp.grok.turns, 1);

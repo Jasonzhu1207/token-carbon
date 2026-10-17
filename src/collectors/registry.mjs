@@ -4,6 +4,7 @@ import { OpenCodeCollector } from './opencode.mjs';
 import { GrokCollector } from './grok.mjs';
 import { AntigravityCollector } from './antigravity.mjs';
 import { DshCollector } from './dsh.mjs';
+import { DevinCollector } from './devin.mjs';
 
 // 工具名别名映射
 const APP_ALIASES = { grokbuild: 'grok' };
@@ -19,6 +20,7 @@ export class CollectorRegistry {
     this.grok = new GrokCollector(customPaths.grok);
     this.antigravity = new AntigravityCollector(customPaths.antigravity);
     this.dsh = new DshCollector(customPaths.dsh);
+    this.devin = new DevinCollector(customPaths.devin);
   }
 
   /**
@@ -30,13 +32,14 @@ export class CollectorRegistry {
     const startMs = Date.now();
 
     // 仅原生采集各工具本身的本地日志与数据库
-    const [codexRes, claudeRes, opencodeRes, grokRes, antigravityRes, dshRes] = await Promise.all([
+    const [codexRes, claudeRes, opencodeRes, grokRes, antigravityRes, dshRes, devinRes] = await Promise.all([
       this.codex.collect(timeFilter),
       this.claude.collect(timeFilter),
       this.opencode.collect(timeFilter),
       this.grok.collect(timeFilter),
       this.antigravity.collect(timeFilter),
-      this.dsh.collect(timeFilter)
+      this.dsh.collect(timeFilter),
+      this.devin.collect(timeFilter)
     ]);
 
     const allRecords = [
@@ -45,7 +48,8 @@ export class CollectorRegistry {
       ...opencodeRes.records,
       ...grokRes.records,
       ...antigravityRes.records,
-      ...dshRes.records
+      ...dshRes.records,
+      ...devinRes.records
     ];
 
     const appOf = (r) => {
@@ -61,6 +65,7 @@ export class CollectorRegistry {
       antigravity: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, turns: 0 },
       grok: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, turns: 0 },
       dsh: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, turns: 0 },
+      devin: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, turns: 0 },
       other: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, turns: 0 }
     };
 
@@ -126,7 +131,8 @@ export class CollectorRegistry {
         opencode: { exists: opencodeRes.exists, count: opencodeRes.records.length },
         grok: { exists: grokRes.exists, count: grokRes.records.length },
         antigravity: { exists: antigravityRes.exists, count: antigravityRes.records.length },
-        dsh: { exists: dshRes.exists, count: dshRes.records.length }
+        dsh: { exists: dshRes.exists, count: dshRes.records.length },
+        devin: { exists: devinRes.exists, count: devinRes.records.length }
       }
     };
   }

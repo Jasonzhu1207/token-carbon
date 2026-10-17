@@ -50,6 +50,7 @@ export default {
     antigravity: 'Google Antigravity',
     grok: 'Grok Build',
     dsh: 'DeepSeek Harness',
+    devin: 'Devin',
     other: 'Other',
     turns: (n) => `${n} turns`
   },

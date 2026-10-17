@@ -9,7 +9,7 @@
 
 /**
  * @typedef {Object} CollectorRecord
- * @property {string} source - e.g. 'codex', 'claude', 'opencode', 'antigravity', 'grok', 'dsh', 'cc-switch'
+ * @property {string} source - e.g. 'codex', 'claude', 'opencode', 'antigravity', 'grok', 'dsh', 'devin', 'cc-switch'
  * @property {string} id - unique identifier for the turn/request
  * @property {number} timestamp - epoch timestamp in milliseconds
  * @property {string} [model] - model name if available
@@ -30,5 +30,6 @@ export const TOOL_NAMES = {
   antigravity: 'Antigravity',
   grok: 'Grok Build',
   dsh: 'DeepSeek Harness',
+  devin: 'Devin',
   'cc-switch': 'CC-Switch'
 };

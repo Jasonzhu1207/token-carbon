@@ -114,7 +114,7 @@ test('tiers - rows become a sorted, tiered list; empty board is all la with n=0'
   const all = t.windows.all;
   assert.equal(all.n, 100);
   assert.deepEqual(all.tools.map((x) => [x.key, x.tier]), [
-    ['codex', 'hang'], ['claude', 'top'], ['antigravity', 'ren'], ['opencode', 'npc'], ['grok', 'la'], ['dsh', 'la']
+    ['codex', 'hang'], ['claude', 'top'], ['antigravity', 'ren'], ['opencode', 'npc'], ['grok', 'la'], ['dsh', 'la'], ['devin', 'la']
   ]);
   assert.equal(all.tools[0].share, 0.8);
   assert.equal(all.tools[4].tokens, 0);

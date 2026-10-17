@@ -56,6 +56,7 @@ npx token-carbon
 | Google Antigravity | `~/.gemini/antigravity/conversations`、`antigravity-ide/conversations` |
 | Grok Build | `~/.grok/sessions`、`archived_sessions`（或 `$GROK_HOME`） |
 | DeepSeek Harness | `~/.dsh/sessions`（或 `$DSH_HOME`） |
+| Devin | `~/.local/share/devin/cli/sessions.db`（或 `$DEVIN_HOME`） |
 
 ## 参数
 
