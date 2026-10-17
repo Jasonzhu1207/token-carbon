@@ -49,6 +49,7 @@ export default {
     opencode: 'OpenCode',
     antigravity: 'Google Antigravity',
     grok: 'Grok Build',
+    dsh: 'DeepSeek Harness',
     other: '其他',
     turns: (n) => `${n} 轮`
   },

@@ -195,7 +195,7 @@
       tierNames: { hang: '顶流', top: '主流', ren: '常见', npc: '小众', la: '冷门' },
       tiersRule: '顶流 ≥ 40% · 主流 ≥ 20% · 常见 ≥ 8% · 小众 ≥ 2% · 其余冷门',
       tiersNote: '按上榜的人里有多少人用过它来分档，只看人气，不代表好坏。',
-      tiersScope: '只统计 token-carbon 读得到的 5 款，Cursor、Copilot 这类读不到，不在里面。',
+      tiersScope: '只统计 token-carbon 读得到的 6 款，Cursor、Copilot 这类读不到，不在里面。',
       tiersSample: (n) => `样本 ${n} 人。`, tiersSmall: '人还很少，当个乐子看。',
       tiersEmpty: '还没人交过各工具的数据，这里是空的。',
       tiersTip: (users, tokens, turns) => `${users} 人用 · 共 ${tokens} tokens · ${turns} 轮`,
@@ -212,7 +212,7 @@
       tierNames: { hang: 'S', top: 'A', ren: 'B', npc: 'C', la: 'D' },
       tiersRule: 'S ≥ 40% · A ≥ 20% · B ≥ 8% · C ≥ 2% · everything else D',
       tiersNote: 'Tiered by the share of people on the board who use each tool. Popularity only, not quality.',
-      tiersScope: 'Only the 5 tools token-carbon can read. Cursor, Copilot and the like aren\'t in here.',
+      tiersScope: 'Only the 6 tools token-carbon can read. Cursor, Copilot and the like aren\'t in here.',
       tiersSample: (n) => `${n} people in the sample.`, tiersSmall: 'That\'s small. Take it as a joke.',
       tiersEmpty: 'Nobody has uploaded per-tool numbers yet, so this chart is empty.',
       tiersTip: (users, tokens, turns) => `${users} users · ${tokens} tokens · ${turns} turns`,
@@ -245,7 +245,7 @@
   const tiersEl = document.getElementById('tiers');
   const tlEl = document.getElementById('tl');
   const tlNoteEl = document.getElementById('tlNote');
-  const TOOL_NAMES = { codex: 'Codex', claude: 'Claude Code', opencode: 'OpenCode', antigravity: 'Antigravity', grok: 'Grok Build' };
+  const TOOL_NAMES = { codex: 'Codex', claude: 'Claude Code', opencode: 'OpenCode', antigravity: 'Antigravity', grok: 'Grok Build', dsh: 'DeepSeek Harness' };
   const TIER_ORDER = ['hang', 'top', 'ren', 'npc', 'la'];
   let tierWin = '30d';
   const fmt = new Intl.NumberFormat('en-US');

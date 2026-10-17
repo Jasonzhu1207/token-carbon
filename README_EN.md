@@ -56,7 +56,8 @@ Session logs that already exist on your machine, opened read-only:
 | OpenCode | `~/.local/share/opencode/opencode.db` |
 | Google Antigravity | `~/.gemini/antigravity/conversations` |
 | CC-Switch | `~/.cc-switch/cc-switch.db` |
-| Grok Build | `~/.grok` |
+| Grok Build | `~/.grok/sessions`, `archived_sessions` (or `$GROK_HOME`) |
+| DeepSeek Harness | `~/.dsh/sessions` (or `$DSH_HOME`) |
 
 Messages recorded by more than one tool are de-duplicated.
 

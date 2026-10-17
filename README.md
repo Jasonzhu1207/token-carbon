@@ -56,7 +56,8 @@ npx token-carbon --days 30  # 最近 30 天
 | OpenCode | `~/.local/share/opencode/opencode.db` |
 | Google Antigravity | `~/.gemini/antigravity/conversations` |
 | CC-Switch | `~/.cc-switch/cc-switch.db` |
-| Grok Build | `~/.grok` |
+| Grok Build | `~/.grok/sessions`、`archived_sessions`（或 `$GROK_HOME`） |
+| DeepSeek Harness | `~/.dsh/sessions`（或 `$DSH_HOME`） |
 
 同一条消息被多个工具记录时会去重。
 

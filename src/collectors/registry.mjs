@@ -4,6 +4,10 @@ import { ClaudeCollector } from './claude.mjs';
 import { OpenCodeCollector } from './opencode.mjs';
 import { GrokCollector } from './grok.mjs';
 import { AntigravityCollector } from './antigravity.mjs';
+import { DshCollector } from './dsh.mjs';
+
+// CC-Switch 里的 app_type 和本工具的工具名不完全一样
+const APP_ALIASES = { grokbuild: 'grok' };
 
 /**
  * 采集器注册中心与双轨数据调度器
@@ -16,6 +20,7 @@ export class CollectorRegistry {
     this.opencode = new OpenCodeCollector(customPaths.opencode);
     this.grok = new GrokCollector(customPaths.grok);
     this.antigravity = new AntigravityCollector(customPaths.antigravity);
+    this.dsh = new DshCollector(customPaths.dsh);
   }
 
   /**
@@ -31,12 +36,15 @@ export class CollectorRegistry {
     const recordedSessions = ccResult.sessionIds || new Set();
 
     // 2. 并行采集其它本地原生采集器 (Codex 自动排除 CC-Switch 已收录会话)
-    const [codexRes, claudeRes, opencodeRes, grokRes, antigravityRes] = await Promise.all([
+    // CC-Switch 记 Grok 会话有两种 id: 自己导入的是会话目录名, 走代理的带 grokbuild_ 前缀
+    const grokSessions = new Set([...recordedSessions].map((id) => id.replace(/^grokbuild_/, '')));
+    const [codexRes, claudeRes, opencodeRes, grokRes, antigravityRes, dshRes] = await Promise.all([
       this.codex.collect(timeFilter, recordedSessions),
       this.claude.collect(timeFilter),
       this.opencode.collect(timeFilter),
-      this.grok.collect(timeFilter),
-      this.antigravity.collect(timeFilter)
+      this.grok.collect(timeFilter, grokSessions),
+      this.antigravity.collect(timeFilter),
+      this.dsh.collect(timeFilter)
     ]);
 
     // 3. 合并全量明细与按工具汇总
@@ -46,7 +54,8 @@ export class CollectorRegistry {
       ...claudeRes.records,
       ...opencodeRes.records,
       ...grokRes.records,
-      ...antigravityRes.records
+      ...antigravityRes.records,
+      ...dshRes.records
     ];
 
     // 按应用工具划分明细汇总
@@ -56,6 +65,7 @@ export class CollectorRegistry {
       opencode: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, turns: 0 },
       antigravity: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, turns: 0 },
       grok: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, turns: 0 },
+      dsh: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, turns: 0 },
       other: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, turns: 0 }
     };
 
@@ -64,7 +74,8 @@ export class CollectorRegistry {
     const modelStats = {};
 
     for (const r of allRecords) {
-      const appKey = byApp[r.appType?.toLowerCase()] ? r.appType.toLowerCase() : 'other';
+      const app = r.appType?.toLowerCase();
+      const appKey = byApp[APP_ALIASES[app] || app] ? APP_ALIASES[app] || app : 'other';
       const inp = r.tokens.input;
       const out = r.tokens.output;
       const cRead = r.tokens.cacheRead;
@@ -117,7 +128,8 @@ export class CollectorRegistry {
         claude: { exists: claudeRes.exists, count: claudeRes.records.length },
         opencode: { exists: opencodeRes.exists, count: opencodeRes.records.length },
         grok: { exists: grokRes.exists, count: grokRes.records.length },
-        antigravity: { exists: antigravityRes.exists, count: antigravityRes.records.length }
+        antigravity: { exists: antigravityRes.exists, count: antigravityRes.records.length },
+        dsh: { exists: dshRes.exists, count: dshRes.records.length }
       }
     };
   }
