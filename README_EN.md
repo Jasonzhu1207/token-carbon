@@ -101,9 +101,7 @@ In an interactive terminal the receipt is followed by two prompts: join the lead
 - Only a few totals are uploaded, in two groups (the year 2026 and the last 30 days): input, output and cache read/write token counts, number of turns, active days, plus token and turn counts per tool (Codex, Claude Code, etc.). No conversations, file paths, project names or model names. `--dry-run` prints exactly what would be sent, without sending it.
 - One submission per account per UTC day. A later one replaces your previous numbers instead of adding to them.
 - The numbers are self-reported and the server can't verify them. Obvious fakes get removed by hand and the account banned.
-- With pipes, CI, `--json` or `--export` it never asks, and nothing is uploaded unless you pass `--submit`. `--no-submit` keeps everything local.
-
-The backend is Cloudflare Workers + D1 + KV, in [leaderboard/](leaderboard/), and fits in the free tier. To run your own: create a GitHub OAuth App (callback URL `https://<your-domain>/api/auth/callback`, Enable Device Flow), put its client ID in [src/leaderboard/client.mjs](src/leaderboard/client.mjs) and [leaderboard/wrangler.jsonc](leaderboard/wrangler.jsonc), store the secrets with `wrangler secret put GITHUB_CLIENT_SECRET` and `wrangler secret put SESSION_SECRET`, and set the `TOKEN_CARBON_API` environment variable to point at your service.
+- In non-interactive environments (pipes, CI, `--json`, `--export`), it will not prompt. Use `--no-submit` if you want to explicitly skip prompts and keep everything local.
 
 ## Privacy
 

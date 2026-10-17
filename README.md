@@ -101,9 +101,7 @@ IT 耗电乘以 PUE 得到设施总耗电，再乘 410 g/kWh 得到碳排放。�
 - 只上传几个总数，分“2026 年度”和“最近 30 天”两组：输入、输出、缓存读写的 token 数，对话轮数，活跃天数，再加上每个工具（Codex、Claude Code 等）各自的 token 数和轮数。对话内容、文件路径、项目名、模型名都不传。`--dry-run` 会把要上传的内容原样打印出来，不发送。
 - 每个账号每天 (UTC) 能交一次，之后再交会覆盖旧的，不累加。
 - 数字由本机上报，服务端核实不了。明显造假的会被手动删掉并封号。
-- 管道、CI、`--json`、`--export` 下不会问；不加 `--submit` 就不会上传。`--no-submit` 保证完全本地。
-
-榜单后端是 Cloudflare Workers + D1 + KV，代码在 [leaderboard/](leaderboard/)，跑在免费额度内。想自建的话：创建一个 GitHub OAuth App（Callback URL 填 `https://<你的域名>/api/auth/callback`，勾选 Enable Device Flow），把 Client ID 填进 [src/leaderboard/client.mjs](src/leaderboard/client.mjs) 和 [leaderboard/wrangler.jsonc](leaderboard/wrangler.jsonc)，用 `wrangler secret put GITHUB_CLIENT_SECRET` 和 `wrangler secret put SESSION_SECRET` 写入密钥，再设置环境变量 `TOKEN_CARBON_API` 指向你自己的服务。
+- 管道、CI、`--json`、`--export` 等非交互环境下不会主动询问；如果想直接跳过询问，可使用 `--no-submit` 保证完全本地。
 
 ## 隐私
 

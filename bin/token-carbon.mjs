@@ -127,7 +127,7 @@ token-carbon - 把 AI 编程工具的 token 用量折成电和碳，打成一张
   --dry-run              只看会上传什么，不发送
   --device               用验证码登录 (SSH、无图形界面时默认就是这个)
   --logout               退出登录，删掉本地会话 (榜上的数字不受影响)
-  (管道、--json、--export 下不会问；不加 --submit 就不会上传)
+  (管道、--json、--export 等非交互环境默认不询问)
 
 示例 (Examples):
   npx token-carbon
