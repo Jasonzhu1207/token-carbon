@@ -1,5 +1,6 @@
 import { renderSvgReceipt } from './svg-receipt.mjs';
 import { renderAsciiReceipt } from './ascii-receipt.mjs';
+import { FAVICON_DATA_URI, LOGO_DATA_URI } from './logo-assets.mjs';
 
 /**
  * 生成单文件自包含 Web 视图 HTML
@@ -20,6 +21,7 @@ export function renderHtmlTemplate(data) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${t.header.storeName} — Token Carbon</title>
+  <link rel="icon" type="image/png" href="${FAVICON_DATA_URI}">
   <style>
     :root {
       --desk: #e7e3da;
@@ -41,7 +43,44 @@ export function renderHtmlTemplate(data) {
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 36px 16px 56px;
+      padding: 32px 16px 56px;
+    }
+
+    .brand-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 22px;
+      text-align: center;
+      gap: 6px;
+    }
+    .brand-logo {
+      display: block;
+      width: 58px;
+      height: 58px;
+      filter: drop-shadow(0 6px 14px rgba(0,0,0,0.18));
+      user-select: none;
+      transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .brand-logo:hover {
+      transform: translateY(-2px) scale(1.05);
+    }
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .brand-name {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--dim);
+      letter-spacing: 0.04em;
     }
 
     .receipt-wrap {
@@ -75,6 +114,14 @@ export function renderHtmlTemplate(data) {
   </style>
 </head>
 <body>
+
+  <header class="brand-header">
+    <img src="${LOGO_DATA_URI}" alt="Token Carbon Logo" class="brand-logo" width="58" height="58">
+    <div class="brand-text">
+      <div class="brand-name">Token Carbon</div>
+      <div class="brand-sub">${lang === 'zh' ? 'Vibe Coding 碳足迹结算' : 'AI Coding Carbon Footprint'}</div>
+    </div>
+  </header>
 
   <div class="receipt-wrap" id="receiptContainer">
     ${svg}

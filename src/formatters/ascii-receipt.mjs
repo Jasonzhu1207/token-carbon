@@ -76,6 +76,34 @@ export function padThreeCols(col1, col2, col3, w1, w2, w3) {
   return c1 + ' ' + c2 + ' ' + c3;
 }
 
+// 店标: 六边形框 + 右下角挂一张小票。只用 ASCII, 中文 Windows 终端会把框线/方块字符算成双宽, 一用就错位。
+// LOGO_RED 与 LOGO 逐字对应, r 的位置打红色
+const LOGO = [
+  String.raw`  _.-'-._       `,
+  String.raw`/#'-._.-'#\     `,
+  String.raw`|#|     |#|     `,
+  String.raw`|#|     |#|____ `,
+  String.raw`\#'-._.-'#|::::|`,
+  String.raw`  '-._.-' |/\/\|`,
+];
+const LOGO_RED = [
+  '......rrr.......',
+  '.........rr.....',
+  '................',
+  '...........rrrr.',
+  'rr........rrrrrr',
+  '..rrr.....rrrrrr',
+];
+
+function colorLogoRow(row, mask, red, reset) {
+  if (!red) return row;
+  return row.replace(/./g, (ch, i) => {
+    const on = mask[i] === 'r';
+    const prevOn = i > 0 && mask[i - 1] === 'r';
+    return (on && !prevOn ? red : '') + ch + (on && mask[i + 1] !== 'r' ? reset : '');
+  });
+}
+
 /**
  * 格式化输出终端字符小票
  * @param {Object} data - 整合数据 (registry, physics, equivalents, i18n)
@@ -101,6 +129,13 @@ export function renderAsciiReceipt(data, options = {}) {
 
   // 撕纸波浪边
   lines.push(`${dim}.·°·.·°·.·°·.·°·.·°·.·°·.·°·.·°·.·°·.·°·.·°·.·°·.·°·.${reset}`);
+  lines.push('');
+
+  // 店标
+  const pad = ' '.repeat(Math.floor((W - LOGO[0].length) / 2));
+  for (let i = 0; i < LOGO.length; i++) {
+    lines.push((pad + colorLogoRow(LOGO[i], LOGO_RED[i], red, reset)).trimEnd());
+  }
   lines.push('');
 
   // 抬头

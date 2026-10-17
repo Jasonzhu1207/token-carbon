@@ -2,6 +2,7 @@ import http from 'node:http';
 import { exec } from 'node:child_process';
 import { renderHtmlTemplate } from '../formatters/html-template.mjs';
 import { renderSvgReceipt } from '../formatters/svg-receipt.mjs';
+import { FAVICON_DATA_URI } from '../formatters/logo-assets.mjs';
 import { getI18n } from '../i18n/index.mjs';
 import { TimeFilter } from '../collectors/time-filter.mjs';
 import { CollectorRegistry } from '../collectors/registry.mjs';
@@ -21,6 +22,13 @@ export async function startWebPreview(initialData, options = {}) {
   const server = http.createServer(async (req, res) => {
     try {
       const parsedUrl = new URL(req.url, `http://${req.headers.host}`);
+
+      if (parsedUrl.pathname === '/favicon.ico' || parsedUrl.pathname === '/favicon.png') {
+        const buf = Buffer.from(FAVICON_DATA_URI.split(',')[1], 'base64');
+        res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
+        res.end(buf);
+        return;
+      }
 
       if (parsedUrl.pathname === '/api/data') {
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
