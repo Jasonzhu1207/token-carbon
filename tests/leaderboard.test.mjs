@@ -1,3 +1,5 @@
+import { renderRankingSvgReceipt } from '../src/formatters/ranking-receipt.mjs';
+import { getI18n } from '../src/i18n/index.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { signSession, verifySession } from '../leaderboard/src/session.mjs';
@@ -139,6 +141,7 @@ test('auth - start params only allow high loopback ports and a 43-char challenge
   const challenge = await pkceChallenge(verifier);
   const q = (o) => new URLSearchParams(o);
   assert.deepEqual(parseStartParams(q({ port: '54321', challenge })), { port: 54321, challenge });
+  assert.deepEqual(parseStartParams(q({ source: 'web' })), { source: 'web' });
   assert.equal(parseStartParams(q({ port: '80', challenge })), null);
   assert.equal(parseStartParams(q({ port: '70000', challenge })), null);
   assert.equal(parseStartParams(q({ port: 'abc', challenge })), null);
@@ -151,6 +154,8 @@ test('auth - state and ticket roundtrip, expiry, and purpose separation', async 
   const challenge = await pkceChallenge(verifier);
   const state = await signState({ port: 5000, challenge }, 'k', now);
   assert.deepEqual(await readState(state, 'k', now + 1), { port: 5000, challenge });
+  const webState = await signState({ source: 'web' }, 'k', now);
+  assert.deepEqual(await readState(webState, 'k', now + 1), { source: 'web' });
   assert.equal(await readState(state, 'k', now + 601), null);
   assert.equal(await readState(state, 'other', now + 1), null);
 
@@ -171,4 +176,30 @@ test('auth - ticket is useless without the matching PKCE verifier', async () => 
   assert.equal(await redeemTicket(ticket, '', 'k', 1), null);
   assert.equal(await redeemTicket(ticket, undefined, 'k', 1), null);
   assert.equal(await redeemTicket(ticket, 'short', 'k', 1), null);
+});
+
+test('renderRankingSvgReceipt - produces valid SVG with rank, beat and metrics', () => {
+  const i18n = getI18n('zh');
+  const svg = renderRankingSvgReceipt({
+    i18n,
+    physics: {
+      tokens: { total: 12500000 },
+      energy: { facilityKwh: 15.82 },
+      carbon: { kg: 6.48 }
+    },
+    equivalents: { kettles: 125 },
+    submission: {
+      login: 'Jasonzhu1207',
+      totalUsers: 1420,
+      rank: { all: 3, d30: 1 },
+      beat: { all: 99.8, d30: 99.9 }
+    }
+  });
+
+  assert.ok(svg.startsWith('<svg'));
+  assert.ok(svg.endsWith('</svg>'));
+  assert.ok(svg.includes('@Jasonzhu1207'));
+  assert.ok(svg.includes('NO. 03'));
+  assert.ok(svg.includes('99.8%'));
+  assert.ok(svg.includes('15.82 kWh'));
 });

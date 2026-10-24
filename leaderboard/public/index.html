@@ -16,13 +16,14 @@
     --dim: #77736a;
     --rule: #b9b4a8;
     --hot: #c8321e;
+    --green: #16a34a;
     --mono: ui-monospace, "SF Mono", "JetBrains Mono", Consolas, "Courier New", "Noto Sans Mono CJK SC", "Microsoft YaHei", monospace;
   }
-  @media (prefers-color-scheme: dark) { :root { --desk: #1a1916; } }
+  @media (prefers-color-scheme: dark) { :root { --desk: #1a1916; --paper: #22201d; --ink: #ece8de; --dim: #8d897f; --rule: #4a483f; } }
 
   * { box-sizing: border-box; }
   body {
-    margin: 0; padding: 40px 16px 72px;
+    margin: 0; padding: 40px 16px 84px;
     background: var(--desk); color: var(--ink);
     font: 14px/1.6 var(--mono);
   }
@@ -61,7 +62,73 @@
   h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: .08em; }
   header p { margin: 4px 0 0; color: var(--dim); font-size: 12px; }
 
-  .tabs { display: flex; gap: 20px; margin: 18px 0 6px; font-size: 13px; }
+  /* 登录状态条与专属排位卡 */
+  .auth-box {
+    margin: 14px 0 10px;
+    padding: 10px 14px;
+    background: rgba(0,0,0,0.03);
+    border: 1px dashed var(--rule);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    gap: 10px;
+    flex-wrap: wrap;
+    transition: all 0.2s ease;
+  }
+  .auth-box.is-logged-in {
+    background: rgba(200, 50, 30, 0.05);
+    border: 1px solid rgba(200, 50, 30, 0.35);
+    padding: 12px 14px;
+  }
+  .auth-user-card {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .auth-user-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .auth-avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+  .auth-username { font-weight: 800; font-size: 14px; color: var(--ink); }
+  .auth-tag-listed {
+    font-size: 10px; font-weight: 700; padding: 1px 5px;
+    background: var(--green); color: #fff; border-radius: 2px;
+  }
+  .auth-rank-highlight {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+  .auth-rank-badge {
+    font-weight: 900;
+    font-size: 15px;
+    color: var(--hot);
+    letter-spacing: -0.01em;
+  }
+  .auth-beat-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--green);
+    background: rgba(22, 163, 74, 0.12);
+    padding: 2px 6px;
+    border-radius: 2px;
+  }
+  .auth-btn-group { display: flex; align-items: center; gap: 8px; }
+  .auth-btn {
+    all: unset; cursor: pointer; padding: 4px 10px; border: 1px solid var(--ink);
+    font-size: 12px; font-weight: 700; color: var(--ink); background: transparent;
+    transition: all 0.15s ease;
+  }
+  .auth-btn:hover { background: var(--ink); color: var(--paper); }
+  .auth-btn-card { background: var(--ink); color: var(--paper); }
+  .auth-btn-card:hover { background: var(--hot); border-color: var(--hot); color: #fff; }
+
+  .tabs { display: flex; gap: 20px; margin: 16px 0 6px; font-size: 13px; }
   .tabs button {
     all: unset; cursor: pointer; color: var(--dim); padding: 2px 0;
     border-bottom: 2px solid transparent;
@@ -74,6 +141,7 @@
   li {
     display: grid; grid-template-columns: 3ch 1fr auto; column-gap: 12px; align-items: baseline;
     padding: 10px 0; border-bottom: 1px dashed var(--rule);
+    transition: background 0.2s ease;
   }
   li:last-child { border-bottom: 0; }
   .rk { color: var(--dim); font-variant-numeric: tabular-nums; }
@@ -90,6 +158,28 @@
   li.first .who { font-size: 16px; }
   li.first .kwh { font-size: 16px; }
 
+  /* 登录用户在榜单里的高亮样式 */
+  li.is-me {
+    background: rgba(200, 50, 30, 0.12);
+    border: 1px solid rgba(200, 50, 30, 0.5);
+    border-left: 6px solid var(--hot);
+    padding: 10px 10px;
+    margin: 4px -8px;
+    border-radius: 3px;
+    box-shadow: 0 2px 8px rgba(200, 50, 30, 0.15);
+  }
+  .tag-me {
+    background: var(--hot);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 2px;
+    margin-left: 6px;
+    flex: none;
+    letter-spacing: 0.05em;
+  }
+
   .note { padding: 28px 0; text-align: center; color: var(--dim); }
   .foot {
     display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
@@ -105,7 +195,7 @@
   .join p { margin: 0; color: var(--dim); font-size: 12px; }
   .join a { color: inherit; }
 
-  /* 工具榜: 故意跟小票的暖灰纸感撞色, 做成 tier list 那种粗黑边彩色分档 */
+  /* 工具榜 */
   .tl-win { display: flex; gap: 8px; margin: 14px 0 14px; }
   .tl-win button {
     all: unset; cursor: pointer; padding: 1px 10px; border: 2px solid var(--ink);
@@ -143,10 +233,91 @@
   .tl-note { margin: 14px 0 0; color: var(--dim); font-size: 12px; line-height: 1.8; }
   .tl-line { display: block; }
 
+  /* 置底浮动吸附条 (Sticky Me Bar) */
+  .sticky-me {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 32px);
+    max-width: 560px;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 10px 18px;
+    border-radius: 30px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.38);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+    z-index: 1000;
+    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.28s ease;
+  }
+  .sticky-me.hidden {
+    transform: translateX(-50%) translateY(70px);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .sticky-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .sticky-avatar {
+    width: 26px; height: 26px; border-radius: 50%; flex: none; background: #555;
+  }
+  .sticky-text {
+    display: flex; flex-direction: column; min-width: 0;
+  }
+  .sticky-rank {
+    font-weight: 800; font-size: 13px; color: #fff; line-height: 1.2;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sticky-beat {
+    font-size: 11px; color: #4ade80; font-weight: 600;
+  }
+  .sticky-actions {
+    display: flex; align-items: center; gap: 8px; flex: none;
+  }
+  .btn-sticky {
+    all: unset; cursor: pointer; padding: 4px 10px; border-radius: 16px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+    transition: transform 0.15s ease;
+  }
+  .btn-sticky:hover { transform: scale(1.04); }
+  .btn-locate { background: rgba(255,255,255,0.15); color: #fff; }
+  .btn-ticket { background: var(--hot); color: #fff; }
+
+  /* 战报小票弹窗 (Modal) */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(2px); z-index: 2000;
+    display: grid; place-items: center; padding: 20px;
+    transition: opacity 0.2s ease;
+  }
+  .modal-backdrop.hidden { display: none; }
+  .modal-card {
+    background: var(--paper); max-width: 460px; width: 100%;
+    padding: 24px; position: relative;
+    box-shadow: 0 16px 36px rgba(0,0,0,0.45);
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-close {
+    position: absolute; top: 10px; right: 14px;
+    background: transparent; border: 0; font-size: 20px; cursor: pointer; color: var(--dim);
+  }
+  .modal-close:hover { color: var(--ink); }
+  .modal-svg-container { width: 100%; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.15)); margin: 10px 0 16px; }
+  .modal-svg-container svg { display: block; width: 100%; height: auto; }
+  .modal-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
   @media (max-width: 420px) {
     .slip { padding: 32px 18px 28px; }
     .tl-row { grid-template-columns: 72px 1fr; }
     .tl-hang .tl-lab { font-size: 28px; }
+    .sticky-me { bottom: 12px; width: calc(100% - 20px); padding: 8px 12px; }
   }
 </style>
 </head>
@@ -158,6 +329,12 @@
     <h1 data-i="title">VIBE CODING 碳排放榜</h1>
     <p data-i="sub">各自本机上报，服务端不核实</p>
   </header>
+
+  <!-- 登录与个人位次指示看板 -->
+  <div class="auth-box" id="authBox">
+    <span style="color:var(--dim);" id="authPrompt">GitHub 登录查看你的排位与击败百分比</span>
+    <button type="button" class="auth-btn auth-btn-card" id="btnAuthAction">GitHub 登录</button>
+  </div>
 
   <div class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-board="all" data-i="tabAll">2026 年度</button>
@@ -185,9 +362,38 @@
   </section>
 </main>
 
+<!-- 置底浮动吸附条 (Sticky Me Bar) -->
+<div class="sticky-me hidden" id="stickyMe">
+  <div class="sticky-info">
+    <img src="/logo-192.png" alt="avatar" class="sticky-avatar" id="stickyAvatar">
+    <div class="sticky-text">
+      <span class="sticky-rank" id="stickyRank">我的排位: 计算中…</span>
+      <span class="sticky-beat" id="stickyBeat">正在同步排位数据</span>
+    </div>
+  </div>
+  <div class="sticky-actions">
+    <button type="button" class="btn-sticky btn-locate" id="btnLocateMe">定位到我 ↑</button>
+    <button type="button" class="btn-sticky btn-ticket" id="btnStickyTicket">战报小票 🧾</button>
+  </div>
+</div>
+
+<!-- 战报小票弹窗 (Modal) -->
+<div class="modal-backdrop hidden" id="modalBackdrop">
+  <div class="modal-card">
+    <button type="button" class="modal-close" id="btnModalClose">&times;</button>
+    <div style="font-weight:700; font-size:14px; text-align:center; margin-bottom:8px;" id="modalTitle">VIBE CODING 上榜战报小票</div>
+    <div class="modal-svg-container" id="modalSvgContainer"></div>
+    <div class="modal-actions">
+      <button type="button" class="auth-btn auth-btn-card" id="btnModalPng">保存战报 PNG</button>
+      <button type="button" class="auth-btn" id="btnModalCopyImg"><span id="btnModalCopyImgLabel">复制图片</span></button>
+      <button type="button" class="auth-btn" id="btnModalClose2">关闭</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (() => {
-  const CARBON_G_PER_KWH = 410; // 与 CLI 的 physics.mjs 保持一致
+  const CARBON_G_PER_KWH = 410;
   const I18N = {
     zh: {
       title: 'VIBE CODING 碳排放榜', sub: '各自本机上报，服务端不核实',
@@ -204,7 +410,19 @@
       joinBody: '打印完小票按回车，用 GitHub 登录一下。只传几个总数 (含各个工具各自的用量)，对话、路径、项目名都不传。每天 (UTC) 能交一次，之后再交会覆盖旧的，不累加。',
       loading: '加载中…', empty: '榜上还没人', failed: '榜单没加载出来，过会儿再试',
       total: (n, shown) => `共 ${n} 人，这里列前 ${shown}`, updated: (s) => `更新 ${s}`,
-      sub1: (tok, kg, days) => `${tok} tokens · ${kg} kg CO₂e · 活跃 ${days} 天`
+      sub1: (tok, kg, days) => `${tok} tokens · ${kg} kg CO₂e · 活跃 ${days} 天`,
+      authPromptGuest: 'GitHub 登录查看你的实时排位与击败百分比',
+      authBtnLogin: 'GitHub 登录',
+      authBtnLogout: '退出登录',
+      authBtnCard: '战报小票 🧾',
+      authStatusListed: '已认证上榜',
+      locateMe: '定位到我 ↑',
+      meTag: '我',
+      notListed: '尚未在榜单上，运行 npx token-carbon 即可上榜',
+      beatDesc: (pct) => `⚡ 击败了 ${pct}% 的 AI 程序员`,
+      rankDesc: (r) => `NO. ${r}`,
+      copied: '已复制',
+      copyFailed: '复制失败'
     },
     en: {
       title: 'VIBE CODING CARBON BOARD', sub: 'Self-reported. The server can\'t verify it.',
@@ -221,22 +439,53 @@
       joinBody: 'Press Enter after the receipt prints, then sign in with GitHub. Only a few totals are sent (including per-tool usage), never conversations, paths or project names. One submission per UTC day; a later one replaces it instead of adding up.',
       loading: 'Loading…', empty: 'Nobody here yet', failed: 'The board didn\'t load. Try again in a bit.',
       total: (n, shown) => `${n} people, top ${shown} shown`, updated: (s) => `Updated ${s}`,
-      sub1: (tok, kg, days) => `${tok} tokens · ${kg} kg CO₂e · ${days} active days`
+      sub1: (tok, kg, days) => `${tok} tokens · ${kg} kg CO₂e · ${days} active days`,
+      authPromptGuest: 'Sign in with GitHub to check your rank and standing',
+      authBtnLogin: 'GitHub Sign In',
+      authBtnLogout: 'Sign Out',
+      authBtnCard: 'Ranking Ticket 🧾',
+      authStatusListed: 'LISTED',
+      locateMe: 'Locate Me ↑',
+      meTag: 'YOU',
+      notListed: 'Not on board yet. Run npx token-carbon to join',
+      beatDesc: (pct) => `⚡ Beats ${pct}% of AI coders`,
+      rankDesc: (r) => `NO. ${r}`,
+      copied: 'Copied',
+      copyFailed: 'Copy failed'
     }
   };
-  // 语言: 用户手动选过就用选的, 否则跟浏览器语言; 右上角可切换
+
   const stored = (() => { try { return localStorage.getItem('tc-lang'); } catch { return null; } })();
   let lang = stored === 'zh' || stored === 'en' ? stored : /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
   let L = I18N[lang];
   const langBtn = document.getElementById('lang');
-  function applyLang() {
-    L = I18N[lang];
-    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-    document.title = lang === 'zh' ? 'Token Carbon 碳排放榜' : 'Token Carbon Board';
-    for (const n of document.querySelectorAll('[data-i]')) n.textContent = L[n.dataset.i];
-    langBtn.textContent = lang === 'zh' ? 'English' : '中文';
+
+  // 1. 登录会话与 URL 回跳参数处理
+  const urlParams = new URLSearchParams(window.location.search);
+  const qSession = urlParams.get('session');
+  const qLogin = urlParams.get('login');
+  const qId = urlParams.get('id');
+  if (qSession && qLogin) {
+    try {
+      localStorage.setItem('tc-session', qSession);
+      localStorage.setItem('tc-user', JSON.stringify({ login: qLogin, id: qId }));
+    } catch {}
+    urlParams.delete('session'); urlParams.delete('login'); urlParams.delete('id');
+    const newSearch = urlParams.toString();
+    history.replaceState(null, '', location.pathname + (newSearch ? '?' + newSearch : '') + location.hash);
   }
-  applyLang();
+
+  let sessionToken = (() => { try { return localStorage.getItem('tc-session'); } catch { return null; } })();
+  let localUser = (() => { try { return JSON.parse(localStorage.getItem('tc-user')); } catch { return null; } })();
+  let myProfile = null;
+
+  const authBoxEl = document.getElementById('authBox');
+  const stickyMeEl = document.getElementById('stickyMe');
+  const stickyAvatarEl = document.getElementById('stickyAvatar');
+  const stickyRankEl = document.getElementById('stickyRank');
+  const stickyBeatEl = document.getElementById('stickyBeat');
+  const btnLocateMeEl = document.getElementById('btnLocateMe');
+  const btnStickyTicketEl = document.getElementById('btnStickyTicket');
 
   const rowsEl = document.getElementById('rows');
   const noteEl = document.getElementById('note');
@@ -251,6 +500,7 @@
   const fmt = new Intl.NumberFormat('en-US');
   let current = location.hash === '#tiers' ? 'tiers' : 'all';
   let snapshot = null;
+  let meRowObserver = null;
 
   function fmtTokens(n) {
     if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
@@ -266,8 +516,106 @@
     return n;
   }
 
+  // 从快照中即时获取当前用户的位次信息 (无需等 /api/me 网络返回)
+  function getMyRankFromSnapshot() {
+    if (!localUser || !snapshot) return null;
+    const findIn = (b) => (snapshot.boards?.[b] || []).find(x => String(x.id) === String(localUser.id) || x.login?.toLowerCase() === localUser.login?.toLowerCase());
+    const allEntry = findIn('all');
+    const d30Entry = findIn('30d');
+    const total = snapshot.totalUsers || 1;
+    return {
+      rankAll: allEntry?.rank ?? null,
+      rank30d: d30Entry?.rank ?? null,
+      beatAll: allEntry?.rank ? Number(Math.max(0, Math.min(100, ((total - allEntry.rank) / total) * 100)).toFixed(1)) : null,
+      beat30d: d30Entry?.rank ? Number(Math.max(0, Math.min(100, ((total - d30Entry.rank) / total) * 100)).toFixed(1)) : null,
+      entryAll: allEntry,
+      entry30d: d30Entry
+    };
+  }
+
+  function updateAuthBar() {
+    if (!authBoxEl) return;
+    if (!sessionToken || !localUser) {
+      authBoxEl.className = 'auth-box';
+      authBoxEl.innerHTML = `<span style="color:var(--dim);">${L.authPromptGuest}</span>
+        <button type="button" class="auth-btn auth-btn-card" id="btnAuthAction">${L.authBtnLogin}</button>`;
+      document.getElementById('btnAuthAction').addEventListener('click', () => {
+        window.location.href = '/api/auth/start?source=web';
+      });
+      stickyMeEl.classList.add('hidden');
+      return;
+    }
+
+    authBoxEl.className = 'auth-box is-logged-in';
+    const snapRank = getMyRankFromSnapshot();
+    const curRank = (current === '30d' ? (myProfile?.rank?.d30 ?? snapRank?.rank30d) : (myProfile?.rank?.all ?? snapRank?.rankAll)) ?? null;
+    const curBeat = (current === '30d' ? (myProfile?.beat?.d30 ?? snapRank?.beat30d) : (myProfile?.beat?.all ?? snapRank?.beatAll)) ?? null;
+
+    const rankLabel = current === '30d' ? (lang === 'zh' ? '近 30 天' : '30-Day') : (lang === 'zh' ? '2026 年度' : 'Year 2026');
+
+    authBoxEl.innerHTML = `<div class="auth-user-card">
+      <div class="auth-user-top">
+        <img src="https://avatars.githubusercontent.com/u/${localUser.id || 0}?s=48" alt="" class="auth-avatar">
+        <span class="auth-username">@${localUser.login}</span>
+        <span class="auth-tag-listed">${L.authStatusListed}</span>
+      </div>
+      <div class="auth-rank-highlight">
+        <span class="auth-rank-badge">${rankLabel} ${curRank ? L.rankDesc(curRank) : (curRank === null && myProfile ? L.notListed : '…')}</span>
+        ${curBeat !== null ? `<span class="auth-beat-badge">${L.beatDesc(curBeat)}</span>` : ''}
+      </div>
+    </div>
+    <div class="auth-btn-group">
+      <button type="button" class="auth-btn auth-btn-card" id="btnTopTicket">${L.authBtnCard}</button>
+      <button type="button" class="auth-btn" id="btnLogout">${L.authBtnLogout}</button>
+    </div>`;
+
+    document.getElementById('btnLogout').addEventListener('click', () => {
+      localStorage.removeItem('tc-session');
+      localStorage.removeItem('tc-user');
+      sessionToken = null; localUser = null; myProfile = null;
+      if (meRowObserver) meRowObserver.disconnect();
+      stickyMeEl.classList.add('hidden');
+      updateAuthBar();
+      if (snapshot) render(current);
+    });
+
+    document.getElementById('btnTopTicket')?.addEventListener('click', () => openTicketModal());
+  }
+
+  function applyLang() {
+    L = I18N[lang];
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    document.title = lang === 'zh' ? 'Token Carbon 碳排放榜' : 'Token Carbon Board';
+    for (const n of document.querySelectorAll('[data-i]')) n.textContent = L[n.dataset.i];
+    langBtn.textContent = lang === 'zh' ? 'English' : '中文';
+    updateAuthBar();
+  }
+
+  async function fetchMyProfile() {
+    if (!sessionToken) return;
+    try {
+      const res = await fetch('/api/me', { headers: { authorization: 'Bearer ' + sessionToken } });
+      if (res.status === 401) {
+        localStorage.removeItem('tc-session');
+        localStorage.removeItem('tc-user');
+        sessionToken = null; localUser = null;
+        updateAuthBar();
+        return;
+      }
+      if (res.ok) {
+        myProfile = await res.json();
+        updateAuthBar();
+        updateStickyBar();
+      }
+    } catch (e) { console.error('fetch me failed', e); }
+  }
+
   function row(e) {
-    const li = el('li', e.rank === 1 ? 'first top' : e.rank <= 3 ? 'top' : '');
+    const isMe = localUser && (String(e.id) === String(localUser.id) || e.login?.toLowerCase() === localUser.login?.toLowerCase());
+    let cls = e.rank === 1 ? 'first top' : e.rank <= 3 ? 'top' : '';
+    if (isMe) cls += ' is-me';
+
+    const li = el('li', cls);
     li.appendChild(el('span', 'rk', String(e.rank).padStart(2, '0')));
 
     const a = el('a', 'who');
@@ -279,6 +627,9 @@
     img.alt = '';
     img.src = 'https://avatars.githubusercontent.com/u/' + Number(e.id) + '?s=36';
     a.append(img, el('span', '', e.login));
+    if (isMe) {
+      a.appendChild(el('span', 'tag-me', L.meTag));
+    }
     li.appendChild(a);
 
     const kwh = el('span', 'kwh', e.kwh.toFixed(2));
@@ -290,6 +641,45 @@
     return li;
   }
 
+  function updateStickyBar() {
+    if (!sessionToken || !localUser || current === 'tiers') {
+      stickyMeEl.classList.add('hidden');
+      return;
+    }
+    const snapRank = getMyRankFromSnapshot();
+    const curRank = (current === '30d' ? (myProfile?.rank?.d30 ?? snapRank?.rank30d) : (myProfile?.rank?.all ?? snapRank?.rankAll)) ?? null;
+    const curBeat = (current === '30d' ? (myProfile?.beat?.d30 ?? snapRank?.beat30d) : (myProfile?.beat?.all ?? snapRank?.beatAll)) ?? null;
+
+    stickyAvatarEl.src = 'https://avatars.githubusercontent.com/u/' + (localUser.id || 0) + '?s=48';
+    stickyRankEl.textContent = curRank ? `我的排位: ${L.rankDesc(curRank)} (@${localUser.login})` : `@${localUser.login}`;
+    stickyBeatEl.textContent = curBeat !== null ? L.beatDesc(curBeat) : (myProfile ? L.notListed : '');
+    btnLocateMeEl.textContent = L.locateMe;
+    btnStickyTicketEl.textContent = L.authBtnCard;
+
+    const meEl = document.querySelector('li.is-me');
+    if (!meEl) {
+      // 不在当前可见榜单里，常驻浮动显示
+      btnLocateMeEl.style.display = 'none';
+      stickyMeEl.classList.remove('hidden');
+    } else {
+      btnLocateMeEl.style.display = 'inline-block';
+      if (meRowObserver) meRowObserver.disconnect();
+      meRowObserver = new IntersectionObserver(([entry]) => {
+        // 如果已登出或切到了工具榜，坚决不弹
+        if (!sessionToken || !localUser || current === 'tiers') {
+          stickyMeEl.classList.add('hidden');
+          return;
+        }
+        if (entry.isIntersecting) {
+          stickyMeEl.classList.add('hidden');
+        } else {
+          stickyMeEl.classList.remove('hidden');
+        }
+      }, { threshold: 0.1 });
+      meRowObserver.observe(meEl);
+    }
+  }
+
   function render(board) {
     const entries = snapshot.boards[board] || [];
     rowsEl.replaceChildren(...entries.map(row));
@@ -297,6 +687,7 @@
     noteEl.textContent = entries.length ? '' : L.empty;
     totalEl.textContent = L.total(fmt.format(snapshot.totalUsers), entries.length);
     updatedEl.textContent = L.updated(new Date(snapshot.generatedAt * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    updateStickyBar();
   }
 
   const pct = (share) => (share > 0 && share < 0.01 ? '<1%' : Math.round(share * 100) + '%');
@@ -328,6 +719,7 @@
     }
     const lines = [L.tiersRule, L.tiersNote + ' ' + L.tiersScope, L.tiersSample(fmt.format(win.n)) + (win.n < 30 ? ' ' + L.tiersSmall : '')];
     for (const line of lines) tlNoteEl.appendChild(el('span', 'tl-line', line));
+    stickyMeEl.classList.add('hidden');
   }
 
   function select(board) {
@@ -339,23 +731,145 @@
     rowsEl.hidden = isTiers;
     tiersEl.hidden = !isTiers;
     history.replaceState(null, '', isTiers ? '#tiers' : location.pathname + location.search);
-    if (!isTiers) return render(board);
+    if (!isTiers) {
+      render(board);
+      updateAuthBar();
+      return;
+    }
     noteEl.hidden = true;
     noteEl.textContent = '';
     renderTiers();
     totalEl.textContent = L.totalAll(fmt.format(snapshot.totalUsers));
     updatedEl.textContent = L.updated(new Date(snapshot.generatedAt * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    updateAuthBar();
   }
 
-  // 一次请求取回两个榜单, 切换标签不再请求接口
+  // 2. 战报小票弹窗生成逻辑
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const modalSvgContainer = document.getElementById('modalSvgContainer');
+
+  function openTicketModal() {
+    if (!localUser) return;
+    const snapRank = getMyRankFromSnapshot();
+    const curRank = (current === '30d' ? (myProfile?.rank?.d30 ?? snapRank?.rank30d) : (myProfile?.rank?.all ?? snapRank?.rankAll)) ?? '?';
+    const cur30 = myProfile?.rank?.d30 ?? snapRank?.rank30d ?? '?';
+    const curBeat = (current === '30d' ? (myProfile?.beat?.d30 ?? snapRank?.beat30d) : (myProfile?.beat?.all ?? snapRank?.beatAll)) ?? '98.0';
+
+    const kwh = myProfile?.kwh?.all ?? snapRank?.entryAll?.kwh ?? 0;
+    const tokens = myProfile?.tokens?.all ?? snapRank?.entryAll?.tokens ?? 0;
+    const turns = myProfile?.turns?.all ?? snapRank?.entryAll?.turns ?? 0;
+
+    const width = 420;
+    const height = 500;
+    const nowStr = new Date().toISOString().slice(0, 10);
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
+      <defs>
+        <style>
+          text { font-family: ui-monospace, "SF Mono", Consolas, monospace; }
+        </style>
+      </defs>
+      <rect width="${width}" height="${height}" fill="#faf9f6" stroke="#b9b4a8" stroke-width="1.5" />
+      <text x="${width/2}" y="38" font-size="15" font-weight="bold" text-anchor="middle" fill="#1c1b18">VIBE CODING CARBON BOARD</text>
+      <text x="${width/2}" y="56" font-size="11" text-anchor="middle" fill="#77736a">- 上榜认证战报 -</text>
+      <line x1="20" y1="70" x2="${width-20}" y2="70" stroke="#b9b4a8" stroke-dasharray="4,3" />
+
+      <text x="24" y="94" font-size="12" fill="#77736a">CODER:</text>
+      <text x="${width-24}" y="94" font-size="12" font-weight="bold" text-anchor="end" fill="#1c1b18">@${localUser.login}</text>
+      <text x="24" y="114" font-size="11" fill="#77736a">DATE:</text>
+      <text x="${width-24}" y="114" font-size="11" text-anchor="end" fill="#77736a">${nowStr}</text>
+      <line x1="20" y1="126" x2="${width-20}" y2="126" stroke="#b9b4a8" stroke-dasharray="4,3" />
+
+      <text x="${width/2}" y="152" font-size="12" font-weight="bold" fill="#0284c7" text-anchor="middle">[ 2026 年度总排位 ]</text>
+      <text x="${width/2}" y="196" font-size="40" font-weight="900" fill="#c8321e" text-anchor="middle">NO. ${String(curRank).padStart(2, '0')}</text>
+      <text x="${width/2}" y="222" font-size="13" font-weight="bold" fill="#16a34a" text-anchor="middle">&gt;&gt;&gt; 击败了 ${curBeat}% 的 AI 程序员 &lt;&lt;&lt;</text>
+      <text x="${width/2}" y="242" font-size="11" fill="#77736a" text-anchor="middle">( 近 30 天第 ${cur30} 名 · 共 ${snapshot ? snapshot.totalUsers : 100} 人 )</text>
+      <line x1="20" y1="258" x2="${width-20}" y2="258" stroke="#b9b4a8" stroke-dasharray="4,3" />
+
+      <text x="${width/2}" y="280" font-size="12" font-weight="bold" fill="#77736a" text-anchor="middle">--- 核心排碳战绩 ---</text>
+      <text x="24" y="306" font-size="12" fill="#1c1b18">总消耗量:</text>
+      <text x="${width-24}" y="306" font-size="12" font-weight="bold" text-anchor="end" fill="#1c1b18">${Number(kwh).toFixed(2)} kWh (${fmtTokens(tokens)} TOK)</text>
+      <text x="24" y="328" font-size="12" fill="#1c1b18">碳排放量:</text>
+      <text x="${width-24}" y="328" font-size="12" font-weight="bold" text-anchor="end" fill="#c8321e">${((kwh * CARBON_G_PER_KWH)/1000).toFixed(2)} kg CO2e</text>
+      <text x="24" y="350" font-size="12" fill="#1c1b18">对话总轮数:</text>
+      <text x="${width-24}" y="350" font-size="12" text-anchor="end" fill="#1c1b18">${fmt.format(turns)} 轮</text>
+      <line x1="20" y1="368" x2="${width-20}" y2="368" stroke="#b9b4a8" stroke-dasharray="4,3" />
+
+      <text x="${width/2}" y="400" font-size="16" font-weight="bold" fill="#1c1b18" text-anchor="middle">【 排放大户 】</text>
+      <text x="${width/2}" y="420" font-size="11" fill="#555" text-anchor="middle">"冷却塔都认识你了，电表倒是一直在跑。"</text>
+      <line x1="20" y1="442" x2="${width-20}" y2="442" stroke="#b9b4a8" stroke-width="1.5" />
+
+      <text x="${width/2}" y="468" font-size="12" font-weight="bold" letter-spacing="2px" text-anchor="middle" fill="#1c1b18">tokencarbon.si</text>
+    </svg>`;
+
+    modalSvgContainer.innerHTML = svg;
+    modalBackdrop.classList.remove('hidden');
+  }
+
+  function renderModalPngBlob() {
+    return new Promise((resolve, reject) => {
+      const svgEl = modalSvgContainer.querySelector('svg');
+      if (!svgEl) return reject(new Error('no svg'));
+      const svgData = new XMLSerializer().serializeToString(svgEl);
+      const url = URL.createObjectURL(new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' }));
+      const img = new Image();
+      img.onload = () => {
+        const scale = 2;
+        const canvas = document.createElement('canvas');
+        canvas.width = 420 * scale; canvas.height = 500 * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale); ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        canvas.toBlob((png) => (png ? resolve(png) : reject(new Error('toBlob'))), 'image/png');
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('load')); };
+      img.src = url;
+    });
+  }
+
+  document.getElementById('btnModalClose').addEventListener('click', () => modalBackdrop.classList.add('hidden'));
+  document.getElementById('btnModalClose2').addEventListener('click', () => modalBackdrop.classList.add('hidden'));
+  modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) modalBackdrop.classList.add('hidden'); });
+
+  document.getElementById('btnModalPng').addEventListener('click', async () => {
+    try {
+      const blob = await renderModalPngBlob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'ranking-ticket.png'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) { console.error(e); }
+  });
+
+  document.getElementById('btnModalCopyImg').addEventListener('click', async () => {
+    const lbl = document.getElementById('btnModalCopyImgLabel');
+    try {
+      if (!navigator.clipboard || !window.ClipboardItem) throw new Error('unsupported');
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': renderModalPngBlob() })]);
+      lbl.textContent = L.copied;
+      setTimeout(() => { lbl.textContent = lang === 'zh' ? '复制图片' : 'Copy Image'; }, 1800);
+    } catch {
+      lbl.textContent = L.copyFailed;
+      setTimeout(() => { lbl.textContent = lang === 'zh' ? '复制图片' : 'Copy Image'; }, 1800);
+    }
+  });
+
+  btnLocateMeEl.addEventListener('click', () => {
+    const meEl = document.querySelector('li.is-me');
+    if (meEl) meEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  btnStickyTicketEl.addEventListener('click', () => openTicketModal());
+
   async function init() {
     noteEl.hidden = false;
     noteEl.textContent = L.loading;
+    applyLang();
     try {
       const res = await fetch('/api/top');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       snapshot = await res.json();
       select(current);
+      await fetchMyProfile();
     } catch {
       noteEl.textContent = L.failed;
     }

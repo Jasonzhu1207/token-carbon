@@ -110,19 +110,22 @@ export async function joinLeaderboard(data, { dryRun = false, device = false } =
     const res = await submit(payload, session.session);
 
     if (res.ok) {
-      const { rank, totalUsers } = res.result;
+      const { rank, totalUsers, beat } = res.result;
+      const beatVal = beat?.all ?? (rank?.all && totalUsers ? Number(Math.max(0, Math.min(100, ((totalUsers - rank.all) / totalUsers) * 100)).toFixed(1)) : null);
       console.log(t.submitted(res.result.login));
-      console.log(rank && rank.all ? t.rankLine(rank.all, rank.d30, totalUsers) : t.rankUnknown(totalUsers));
+      console.log(rank && rank.all ? t.rankLine(rank.all, rank.d30, totalUsers, beatVal) : t.rankUnknown(totalUsers));
       console.log(t.board(apiBase()));
-      return;
+      return { ...res.result, beatVal, session };
     }
     if (res.code === 'already_submitted_today') console.log(t.alreadyToday);
     else if (res.code === 'daily_capacity_reached') console.log(t.capacity);
     else if (res.code === 'banned') console.log(t.banned);
     else if (res.code === 'unauthorized') { clearSession(); console.log(t.sessionExpired); }
     else console.log(t.failed(res.code));
+    return null;
   } catch (err) {
     console.log(t.networkFailed(err.message));
+    return null;
   }
 }
 

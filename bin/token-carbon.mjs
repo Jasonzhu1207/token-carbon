@@ -177,6 +177,8 @@ async function main() {
     const t = data.i18n.t.leaderboard;
     const interactive = isInteractive();
 
+    let lastSubmission = null;
+
     // --submit / --dry-run: 用户已显式表态, 无需询问 (非交互环境下只允许已登录的会话)
     if (options.dryRun) {
       await joinLeaderboard(data, { dryRun: true });
@@ -184,7 +186,7 @@ async function main() {
       if (!interactive && !loadSession()) {
         console.log(`\n${t.nonInteractive}`);
       } else {
-        await joinLeaderboard(data, { device: options.device });
+        lastSubmission = await joinLeaderboard(data, { device: options.device });
       }
     }
 
@@ -195,7 +197,9 @@ async function main() {
       try {
         if (!options.submit && !options.dryRun) {
           console.log(`\n${t.disclosure}`);
-          if (await prompter.confirm(t.askJoin)) await joinLeaderboard(data, { device: options.device });
+          if (await prompter.confirm(t.askJoin)) {
+            lastSubmission = await joinLeaderboard(data, { device: options.device });
+          }
         }
         if (!options.web && !options.submit && !options.dryRun) {
           wantWeb = await prompter.confirm(t.askWeb);
@@ -208,7 +212,7 @@ async function main() {
     }
 
     if (wantWeb) {
-      await startWebPreview(data, { port: options.port });
+      await startWebPreview(data, { port: options.port, submission: lastSubmission });
     }
   } catch (err) {
     console.error(`\n${getI18n(options.lang).t.cli.failed(err.message)}`);

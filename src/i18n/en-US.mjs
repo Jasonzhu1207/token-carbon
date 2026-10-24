@@ -122,7 +122,7 @@ export default {
     dryRunTitle: '--dry-run: this is everything that would be uploaded. Nothing is sent.',
     submitting: 'Submitting…',
     submitted: (login) => `You're on the board, ${login}.`,
-    rankLine: (all, d30, total) => `  2026 #${all ?? '?'} · Last 30 days #${d30 ?? '?'} · ${total ?? '?'} people`,
+    rankLine: (all, d30, total, beat) => `  2026 #${all ?? '?'}${beat !== null && beat !== undefined ? ` (beats ${beat}%)` : ''} · Last 30 days #${d30 ?? '?'} · ${total ?? '?'} people`,
     rankUnknown: (total) => `  ${total ?? '?'} people on the board. Check the site for your rank.`,
     board: (url) => `  Board: ${url}`,
     alreadyToday: 'Already submitted today. Come back after midnight UTC.',

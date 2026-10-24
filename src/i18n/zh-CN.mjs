@@ -122,7 +122,7 @@ export default {
     dryRunTitle: '--dry-run: 下面就是会上传的全部内容，这次不发送。',
     submitting: '提交中…',
     submitted: (login) => `${login} 已上榜。`,
-    rankLine: (all, d30, total) => `  2026 年度第 ${all ?? '?'} · 近 30 天第 ${d30 ?? '?'} · 共 ${total ?? '?'} 人`,
+    rankLine: (all, d30, total, beat) => `  2026 年度第 ${all ?? '?'} 名${beat !== null && beat !== undefined ? ` (击败了 ${beat}% 的用户)` : ''} · 近 30 天第 ${d30 ?? '?'} 名 · 共 ${total ?? '?'} 人`,
     rankUnknown: (total) => `  榜上现在 ${total ?? '?'} 人，你的名次去网页上看。`,
     board: (url) => `  榜单: ${url}`,
     alreadyToday: '今天交过了，明天 (UTC) 再来。',

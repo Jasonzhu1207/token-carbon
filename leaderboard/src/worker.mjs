@@ -21,7 +21,7 @@ const BOARDS = {
 function json(data, status = 200, extra = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra }
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*', ...extra }
   });
 }
 
@@ -116,9 +116,19 @@ async function handleAuthCallback(request, env) {
   const state = await readState(q.get('state'), env.SESSION_SECRET, nowSec());
   if (!state) return page('链接过期了 / Link expired', '回终端重新运行一次 token-carbon。 / Run token-carbon again in the terminal.', 400);
 
-  if (q.get('error')) return loopback(state.port, { error: q.get('error') === 'access_denied' ? 'access_denied' : 'github_error' });
+  const isWeb = state.source === 'web';
+  const webRedirect = (params) => {
+    const u = new URL(publicOrigin(env, request));
+    for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+    return new Response(null, { status: 302, headers: { location: u.toString(), 'cache-control': 'no-store' } });
+  };
+
+  if (q.get('error')) {
+    const err = q.get('error') === 'access_denied' ? 'access_denied' : 'github_error';
+    return isWeb ? webRedirect({ error: err }) : loopback(state.port, { error: err });
+  }
   const code = q.get('code') || '';
-  if (!code || code.length > 255) return loopback(state.port, { error: 'github_error' });
+  if (!code || code.length > 255) return isWeb ? webRedirect({ error: 'github_error' }) : loopback(state.port, { error: 'github_error' });
 
   let tokenData = {};
   try {
@@ -135,11 +145,17 @@ async function handleAuthCallback(request, env) {
     });
     if (tokenRes.ok) tokenData = await tokenRes.json();
   } catch {}
-  if (typeof tokenData.access_token !== 'string') return loopback(state.port, { error: 'github_error' });
+  if (typeof tokenData.access_token !== 'string') return isWeb ? webRedirect({ error: 'github_error' }) : loopback(state.port, { error: 'github_error' });
 
   const user = await fetchGithubUser(env, tokenData.access_token);
-  if (!user) return loopback(state.port, { error: 'github_error' });
-  if (await isBanned(env, user.id)) return loopback(state.port, { error: 'banned' });
+  if (!user) return isWeb ? webRedirect({ error: 'github_error' }) : loopback(state.port, { error: 'github_error' });
+  if (await isBanned(env, user.id)) return isWeb ? webRedirect({ error: 'banned' }) : loopback(state.port, { error: 'banned' });
+
+  if (isWeb) {
+    const exp = nowSec() + SESSION_TTL_SEC;
+    const session = await signSession({ id: user.id, login: user.login, exp }, env.SESSION_SECRET);
+    return webRedirect({ session, login: user.login, id: String(user.id) });
+  }
 
   const ticket = await signTicket({ id: user.id, login: user.login, challenge: state.challenge }, env.SESSION_SECRET, nowSec());
   return loopback(state.port, { ticket });
@@ -253,12 +269,16 @@ async function handleSubmit(request, env, ctx) {
 
   ctx.waitUntil(refreshTopIfStale(env));
 
+  const beatAll = (rankAll && total) ? Number(Math.max(0, Math.min(100, ((total - rankAll) / total) * 100)).toFixed(1)) : null;
+  const beat30d = (rank30d && total) ? Number(Math.max(0, Math.min(100, ((total - rank30d) / total) * 100)).toFixed(1)) : null;
+
   return json({
     ok: true,
     login: session.login,
     first: !existing,
     totalUsers: total,
     rank: { all: rankAll, d30: rank30d },
+    beat: { all: beatAll, d30: beat30d },
     kwh: { all: pAll.energy.facilityKwh, d30: p30.energy.facilityKwh }
   });
 }
@@ -350,13 +370,58 @@ async function handleTop(request, env) {
   return new Response(text, {
     headers: {
       'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'public, max-age=120, stale-while-revalidate=600'
+      'cache-control': 'public, max-age=120, stale-while-revalidate=600',
+      'access-control-allow-origin': '*'
     }
+  });
+}
+
+async function handleMe(request, env) {
+  const session = await authenticate(request, env);
+  if (!session) return json({ error: 'unauthorized' }, 401);
+
+  const user = await env.DB.prepare(
+    'SELECT github_id AS id, login, tokens_all, tokens_30d, kwh_all, kwh_30d, turns_all, turns_30d, active_days_all, active_days_30d, agents FROM users WHERE github_id = ?'
+  ).bind(session.id).first();
+  if (!user) return json({ error: 'not_found' }, 404);
+
+  const totalRow = await env.DB.prepare("SELECT v FROM meta WHERE k = 'total_users'").first();
+  const total = totalRow ? totalRow.v : null;
+  const [rankAll, rank30d] = await Promise.all([
+    cheapRank(env, 'all', user.kwh_all, total),
+    cheapRank(env, '30d', user.kwh_30d, total)
+  ]);
+
+  const beatAll = (rankAll && total) ? Number(Math.max(0, Math.min(100, ((total - rankAll) / total) * 100)).toFixed(1)) : null;
+  const beat30d = (rank30d && total) ? Number(Math.max(0, Math.min(100, ((total - rank30d) / total) * 100)).toFixed(1)) : null;
+
+  return json({
+    ok: true,
+    id: user.id,
+    login: user.login,
+    totalUsers: total,
+    rank: { all: rankAll, d30: rank30d },
+    beat: { all: beatAll, d30: beat30d },
+    kwh: { all: user.kwh_all, d30: user.kwh_30d },
+    tokens: { all: user.tokens_all, d30: user.tokens_30d },
+    turns: { all: user.turns_all, d30: user.turns_30d },
+    days: { all: user.active_days_all, d30: user.active_days_30d },
+    agents: user.agents ? JSON.parse(user.agents) : null
   });
 }
 
 export default {
   async fetch(request, env, ctx) {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-allow-methods': 'GET, POST, OPTIONS',
+          'access-control-allow-headers': 'authorization, content-type'
+        }
+      });
+    }
     const url = new URL(request.url);
     try {
       if (url.pathname === '/api/login' && request.method === 'POST') return await handleLogin(request, env);
@@ -364,6 +429,7 @@ export default {
       if (url.pathname === '/api/auth/callback' && request.method === 'GET') return await handleAuthCallback(request, env);
       if (url.pathname === '/api/auth/redeem' && request.method === 'POST') return await handleAuthRedeem(request, env);
       if (url.pathname === '/api/submit' && request.method === 'POST') return await handleSubmit(request, env, ctx);
+      if (url.pathname === '/api/me' && request.method === 'GET') return await handleMe(request, env);
       if (url.pathname === '/api/top' && request.method === 'GET') return await handleTop(request, env);
       if (url.pathname === '/api/health') return json({ ok: true, webLogin: Boolean(env.GITHUB_CLIENT_SECRET && env.GITHUB_CLIENT_ID) });
       if (url.pathname.startsWith('/api/')) return json({ error: 'not_found' }, 404);

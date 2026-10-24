@@ -29,6 +29,7 @@ export async function pkceChallenge(verifier) {
 
 /** 只允许回跳到本机的非特权端口。 */
 export function parseStartParams(params) {
+  if (params.get('source') === 'web') return { source: 'web' };
   const port = Number(params.get('port'));
   const challenge = params.get('challenge') || '';
   if (!Number.isInteger(port) || port < 1024 || port > 65535) return null;
@@ -36,13 +37,18 @@ export function parseStartParams(params) {
   return { port, challenge };
 }
 
-export function signState({ port, challenge }, secret, nowSec) {
-  return signSession({ typ: 'state', port, chal: challenge, exp: nowSec + STATE_TTL_SEC }, keyFor(secret, 'state'));
+export function signState(params, secret, nowSec) {
+  if (params.source === 'web') {
+    return signSession({ typ: 'web_state', exp: nowSec + STATE_TTL_SEC }, keyFor(secret, 'state'));
+  }
+  return signSession({ typ: 'state', port: params.port, chal: params.challenge, exp: nowSec + STATE_TTL_SEC }, keyFor(secret, 'state'));
 }
 
 export async function readState(token, secret, nowSec) {
   const p = await verifyToken(token, keyFor(secret, 'state'), nowSec);
-  if (!p || p.typ !== 'state' || !Number.isInteger(p.port) || typeof p.chal !== 'string') return null;
+  if (!p) return null;
+  if (p.typ === 'web_state') return { source: 'web' };
+  if (p.typ !== 'state' || !Number.isInteger(p.port) || typeof p.chal !== 'string') return null;
   return { port: p.port, challenge: p.chal };
 }
 

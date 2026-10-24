@@ -2,6 +2,8 @@ import http from 'node:http';
 import { exec } from 'node:child_process';
 import { renderHtmlTemplate } from '../formatters/html-template.mjs';
 import { renderSvgReceipt } from '../formatters/svg-receipt.mjs';
+import { renderRankingSvgReceipt } from '../formatters/ranking-receipt.mjs';
+import { apiBase, loadSession } from '../leaderboard/client.mjs';
 import { FAVICON_DATA_URI } from '../formatters/logo-assets.mjs';
 import { getI18n } from '../i18n/index.mjs';
 import { TimeFilter } from '../collectors/time-filter.mjs';
@@ -18,6 +20,11 @@ import { calculateEquivalents } from '../engine/equivalents.mjs';
 export async function startWebPreview(initialData, options = {}) {
   const preferredPort = options.port || 4321;
   const registry = new CollectorRegistry();
+
+  initialData.submission = options.submission || initialData.submission || null;
+  if (!initialData.submission && !initialData.session) {
+    initialData.session = loadSession();
+  }
 
   const server = http.createServer(async (req, res) => {
     try {
@@ -42,6 +49,27 @@ export async function startWebPreview(initialData, options = {}) {
         const svg = renderSvgReceipt({ ...initialData, i18n });
         res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8' });
         res.end(svg);
+        return;
+      }
+
+      if (parsedUrl.pathname === '/ranking.svg') {
+        const langParam = parsedUrl.searchParams.get('lang') || initialData.i18n.lang;
+        const i18n = getI18n(langParam);
+        const svg = renderRankingSvgReceipt({ ...initialData, i18n });
+        res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8' });
+        res.end(svg);
+        return;
+      }
+
+      if (parsedUrl.pathname === '/api/top') {
+        try {
+          const r = await fetch(`${apiBase()}/api/top`, { signal: AbortSignal.timeout(6000) });
+          const text = await r.text();
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+          res.end(text);
+        } catch {
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }).end('{}');
+        }
         return;
       }
 

@@ -1,17 +1,37 @@
 import { renderSvgReceipt } from './svg-receipt.mjs';
 import { renderAsciiReceipt } from './ascii-receipt.mjs';
+import { renderRankingSvgReceipt } from './ranking-receipt.mjs';
 import { FAVICON_DATA_URI, LOGO_DATA_URI } from './logo-assets.mjs';
 
 /**
- * 生成单文件自包含 Web 视图 HTML
- * @param {Object} data - 包含 registry, physics, equivalents, i18n
+ * 生成双栏工作台 Web 视图 HTML (左侧小票，右侧排名情况与战报卡)
+ * @param {Object} data - 包含 registry, physics, equivalents, i18n, submission, session
  * @returns {string} HTML 字符串
  */
 export function renderHtmlTemplate(data) {
-  const { i18n } = data;
+  const { i18n, physics, equivalents, registry } = data;
   const { t, lang } = i18n;
+  const isZh = lang === 'zh';
+
   const svg = renderSvgReceipt(data);
+  const rankingSvg = renderRankingSvgReceipt(data);
   const ascii = renderAsciiReceipt(data, { noColor: true });
+
+  const sub = data.submission || {};
+  const session = data.session || sub.session || null;
+  const login = sub.login || session?.login || null;
+  const githubId = sub.id || session?.id || null;
+
+  const rank = sub.rank || {};
+  const beat = sub.beat || {};
+  const totalUsers = sub.totalUsers || null;
+  const rankAll = rank.all ?? null;
+  const rank30d = rank.d30 ?? null;
+  const beatVal = beat.all ?? (rankAll && totalUsers ? Number(Math.max(0, Math.min(100, ((totalUsers - rankAll) / totalUsers) * 100)).toFixed(1)) : null);
+
+  const totalTokens = physics?.tokens?.total || 0;
+  const verdicts = t.verdicts || [];
+  const verdict = verdicts.find((v) => totalTokens < v.threshold) || verdicts[verdicts.length - 1] || { title: '赛博炼丹师', comment: 'AI 编程碳排实至名归。' };
 
   const w = t.web;
 
@@ -25,13 +45,23 @@ export function renderHtmlTemplate(data) {
   <style>
     :root {
       --desk: #e7e3da;
+      --paper: #faf9f6;
       --ink:  #1c1b18;
       --dim:  #77736a;
       --rule: #b9b4a8;
       --hot:  #c8321e;
+      --green: #16a34a;
       --mono: ui-monospace, "SF Mono", "JetBrains Mono", Consolas, "Courier New", "Noto Sans Mono CJK SC", "Microsoft YaHei", monospace;
     }
-    @media (prefers-color-scheme: dark) { :root { --desk: #1a1916; --ink: #ece8de; --dim: #8d897f; --rule: #4a483f; } }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --desk: #1a1916;
+        --paper: #252320;
+        --ink: #ece8de;
+        --dim: #8d897f;
+        --rule: #4a483f;
+      }
+    }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -43,37 +73,32 @@ export function renderHtmlTemplate(data) {
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 32px 16px 56px;
+      padding: 28px 16px 56px;
     }
 
     .brand-header {
       display: flex;
       flex-direction: column;
       align-items: center;
-      margin-bottom: 22px;
+      margin-bottom: 24px;
       text-align: center;
       gap: 6px;
     }
     .brand-logo {
       display: block;
-      width: 58px;
-      height: 58px;
-      filter: drop-shadow(0 6px 14px rgba(0,0,0,0.18));
+      width: 52px;
+      height: 52px;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.18));
       user-select: none;
       transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
     .brand-logo:hover {
       transform: translateY(-2px) scale(1.05);
     }
-    .brand-text {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
     .brand-name {
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 700;
-      letter-spacing: 0.14em;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
       color: var(--ink);
     }
@@ -83,10 +108,35 @@ export function renderHtmlTemplate(data) {
       letter-spacing: 0.04em;
     }
 
-    .receipt-wrap {
-      max-width: 480px;
+    /* 左右双栏优雅工作台 (宽屏并排，窄屏流式) */
+    .workbench {
+      display: grid;
+      grid-template-columns: 460px minmax(380px, 490px);
+      gap: 36px;
+      max-width: 1020px;
       width: 100%;
-      filter: drop-shadow(0 14px 22px rgba(0,0,0,0.28));
+      margin: 0 auto;
+      align-items: start;
+      justify-content: center;
+    }
+
+    @media (max-width: 960px) {
+      .workbench {
+        grid-template-columns: 1fr;
+        max-width: 480px;
+      }
+    }
+
+    .col-receipt {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .receipt-wrap {
+      width: 100%;
+      filter: drop-shadow(0 14px 24px rgba(0,0,0,0.22));
     }
     .receipt-wrap svg { display: block; width: 100%; height: auto; }
 
@@ -94,99 +144,321 @@ export function renderHtmlTemplate(data) {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 10px;
-      margin-top: 28px;
+      gap: 8px;
+      margin-top: 20px;
+      width: 100%;
     }
     .btn {
       font: inherit;
       color: var(--ink);
       background: transparent;
       border: 1px solid var(--ink);
-      padding: 7px 14px;
+      padding: 6px 12px;
       cursor: pointer;
+      font-size: 12px;
+      transition: all 0.15s ease;
     }
     .btn:hover { background: var(--ink); color: var(--desk); }
     .btn:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
     .btn-main { background: var(--ink); color: var(--desk); }
     .btn-main:hover { background: var(--hot); border-color: var(--hot); color: #fff; }
+    .btn-sm { padding: 4px 8px; font-size: 11px; }
 
-    .page-footer { margin-top: 22px; font-size: 12px; color: var(--dim); text-align: center; }
+    /* 右侧排名情况面板 */
+    .col-ranking {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      width: 100%;
+    }
+
+    .slip {
+      background: var(--paper);
+      padding: 26px 24px;
+      box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 14px 28px -18px rgba(0,0,0,.35);
+      position: relative;
+      border: 1px solid rgba(0,0,0,.06);
+    }
+    .slip::before, .slip::after {
+      content: ""; position: absolute; left: 0; right: 0; height: 6px;
+    }
+    .slip::before { top: -6px; background: conic-gradient(from -45deg at bottom, #0000, var(--paper) 1deg 89deg, #0000 90deg) 50% 0 / 12px 100%; }
+    .slip::after { bottom: -6px; background: conic-gradient(from 135deg at top, #0000, var(--paper) 1deg 89deg, #0000 90deg) 50% 0 / 12px 100%; }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px dashed var(--rule);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .user-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .user-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--rule);
+      object-fit: cover;
+    }
+    .user-handle {
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .tag-listed {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      background: #16a34a;
+      color: #fff;
+      border-radius: 2px;
+      letter-spacing: 0.05em;
+    }
+
+    /* 核心排位大字 */
+    .rank-hero {
+      text-align: center;
+      padding: 14px 0 18px;
+      border-bottom: 1px dashed var(--rule);
+    }
+    .rank-hero-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--dim);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .rank-hero-num {
+      font-size: 38px;
+      font-weight: 900;
+      color: var(--hot);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+    .rank-beat {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 3px 10px;
+      background: rgba(22, 163, 74, 0.12);
+      color: var(--green);
+      font-weight: 700;
+      font-size: 12px;
+      border-radius: 3px;
+    }
+    .rank-subtext {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--dim);
+    }
+
+    /* 称号与评语图章 */
+    .stamp-box {
+      margin: 16px 0;
+      padding: 12px 14px;
+      border: 1px solid var(--rule);
+      background: rgba(0,0,0,0.02);
+      text-align: center;
+    }
+    .stamp-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: 0.06em;
+    }
+    .stamp-comment {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--dim);
+      font-style: italic;
+    }
+
+    /* 战报小票切换与预览区 */
+    .ticket-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--dim);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ranking-svg-wrap {
+      width: 100%;
+      border: 1px solid var(--rule);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      margin-bottom: 12px;
+    }
+    .ranking-svg-wrap svg { display: block; width: 100%; height: auto; }
+
+    /* 全局风云榜对照列表 */
+    .board-preview {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 2px dashed var(--rule);
+    }
+    .board-preview-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--dim);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .board-preview-title a { color: var(--ink); text-decoration: underline; font-size: 11px; }
+    .board-list { list-style: none; padding: 0; margin: 0; font-size: 12px; }
+    .board-item {
+      display: grid;
+      grid-template-columns: 24px 1fr auto;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px dotted var(--rule);
+      align-items: center;
+    }
+    .board-item:last-child { border-bottom: 0; }
+    .board-item.is-me {
+      font-weight: 700;
+      color: var(--hot);
+      background: rgba(200, 50, 30, 0.06);
+      padding: 6px 4px;
+      border-radius: 2px;
+    }
+    .board-rk { color: var(--dim); font-size: 11px; }
+    .board-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .board-val { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+    .page-footer { margin-top: 26px; font-size: 11px; color: var(--dim); text-align: center; }
   </style>
 </head>
 <body>
 
   <header class="brand-header">
-    <img src="${LOGO_DATA_URI}" alt="Token Carbon Logo" class="brand-logo" width="58" height="58">
+    <img src="${LOGO_DATA_URI}" alt="Token Carbon Logo" class="brand-logo" width="52" height="52">
     <div class="brand-text">
       <div class="brand-name">Token Carbon</div>
-      <div class="brand-sub">${lang === 'zh' ? 'Vibe Coding 碳足迹结算' : 'AI Coding Carbon Footprint'}</div>
+      <div class="brand-sub">${isZh ? 'Vibe Coding 碳足迹结算 & 天梯战报' : 'AI Coding Carbon Footprint & Leaderboard'}</div>
     </div>
   </header>
 
-  <div class="receipt-wrap" id="receiptContainer">
-    ${svg}
-  </div>
+  <main class="workbench">
+    <!-- 左栏：原始碳排小票 -->
+    <div class="col-receipt">
+      <div class="receipt-wrap" id="receiptContainer">
+        ${svg}
+      </div>
 
-  <div class="actions">
-    <button class="btn btn-main" id="btnPng">${w.save}</button>
-    <button class="btn" id="btnSvg">${w.svg}</button>
-    <button class="btn" id="btnCopyImg"><span id="btnCopyImgLabel">${w.copyImg}</span></button>
-    <button class="btn" id="btnCopy"><span id="btnCopyLabel">${w.copy}</span></button>
-    <button class="btn" id="btnLang">${w.switchLang}</button>
-  </div>
+      <div class="actions">
+        <button class="btn btn-main" id="btnPng">${w.save}</button>
+        <button class="btn" id="btnSvg">${w.svg}</button>
+        <button class="btn" id="btnCopyImg"><span id="btnCopyImgLabel">${w.copyImg}</span></button>
+        <button class="btn" id="btnCopy"><span id="btnCopyLabel">${w.copy}</span></button>
+        <button class="btn" id="btnLang">${w.switchLang}</button>
+      </div>
+    </div>
+
+    <!-- 右栏：排位情况与战报卡 -->
+    <div class="col-ranking">
+      <div class="slip">
+        <div class="panel-head">
+          <div class="user-badge">
+            <img src="${githubId ? `https://avatars.githubusercontent.com/u/${githubId}?s=64` : LOGO_DATA_URI}" alt="avatar" class="user-avatar" id="userAvatar">
+            <div>
+              <div class="user-handle">${login ? `@${login}` : (isZh ? '本地开发者' : 'Local Developer')}</div>
+              <div style="font-size:11px; color:var(--dim);">${isZh ? '2026 年度统计' : 'Year 2026 Season'}</div>
+            </div>
+          </div>
+          <span class="tag-listed">${login ? (isZh ? '已上榜' : 'LISTED') : (isZh ? '本地预览' : 'LOCAL')}</span>
+        </div>
+
+        ${rankAll ? `
+        <div class="rank-hero">
+          <div class="rank-hero-label">${isZh ? '2026 年度当前总排位' : '2026 ANNUAL STANDING'}</div>
+          <div class="rank-hero-num">NO. ${String(rankAll).padStart(2, '0')}</div>
+          ${beatVal !== null ? `<div class="rank-beat">${isZh ? `⚡ 击败了 ${beatVal}% 的 AI 程序员` : `⚡ Beats ${beatVal}% of AI Coders`}</div>` : ''}
+          <div class="rank-subtext">${rank30d ? (isZh ? `近 30 天排位: 第 ${rank30d} 名` : `Last 30 Days: #${rank30d}`) : ''} ${totalUsers ? (isZh ? `· 榜上共 ${totalUsers} 人` : `· Total ${totalUsers} people`) : ''}</div>
+        </div>
+        ` : `
+        <div class="rank-hero">
+          <div class="rank-hero-label">${isZh ? '天梯排位状态' : 'LEADERBOARD STATUS'}</div>
+          <div class="rank-hero-num" style="font-size:24px; color:var(--dim); padding:10px 0;">${isZh ? '尚未公布排位' : 'NOT SUBMITTED'}</div>
+          <div class="rank-subtext">${isZh ? '在终端回车确认上榜后，此处将立刻解锁你的年度排位战报与全服击败比' : 'Submit to leaderboard from terminal to unlock your annual rank and standing'}</div>
+        </div>
+        `}
+
+        <div class="stamp-box">
+          <div class="stamp-title">【 ${verdict.title} 】</div>
+          <div class="stamp-comment">"${verdict.comment}"</div>
+        </div>
+
+        <!-- 同风格排名榜单小票 -->
+        <div class="ticket-section-title">
+          <span>${isZh ? '同风格专属排名小票' : 'Ranking Receipt Card'}</span>
+          <span style="font-size:11px; color:var(--dim);">${isZh ? '可直接复制或存图分享' : 'Ready to share'}</span>
+        </div>
+
+        <div class="ranking-svg-wrap" id="rankingSvgContainer">
+          ${rankingSvg}
+        </div>
+
+        <div class="actions" style="margin-top: 10px;">
+          <button class="btn btn-main btn-sm" id="btnRankingPng">${isZh ? '保存战报图片' : 'Save Ranking PNG'}</button>
+          <button class="btn btn-sm" id="btnRankingCopyImg"><span id="btnRankingCopyImgLabel">${isZh ? '复制战报图片' : 'Copy Ranking Image'}</span></button>
+          <button class="btn btn-sm" id="btnRankingSvg">${isZh ? '下载战报 SVG' : 'Download SVG'}</button>
+        </div>
+
+        <!-- 实时榜单前列快照 -->
+        <div class="board-preview">
+          <div class="board-preview-title">
+            <span>${isZh ? '🔥 当前风云榜 TOP 10 对照' : '🔥 LEADERBOARD TOP 10'}</span>
+            <a href="https://tokencarbon.si" target="_blank" rel="noopener noreferrer">${isZh ? '查看完整榜单 →' : 'View Full Board →'}</a>
+          </div>
+          <ol class="board-list" id="boardList">
+            <li class="board-item" style="color:var(--dim);">${isZh ? '加载天梯数据中…' : 'Loading board data…'}</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </main>
 
   <p class="page-footer">${w.note}</p>
 
   <script>
     const asciiText = ${JSON.stringify(ascii)};
+    const myLogin = ${JSON.stringify(login)};
 
-    // Download SVG
-    document.getElementById('btnSvg').addEventListener('click', () => {
-      const svgEl = document.querySelector('#receiptContainer svg');
-      const blob = new Blob([svgEl.outerHTML], { type: 'image/svg+xml;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = 'token-carbon.svg'; a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    // Rasterize the receipt SVG to a PNG blob (2× hi-dpi); shared by Save PNG and Copy image
-    function renderPngBlob() {
+    // Rasterize any SVG container to a hi-dpi PNG blob
+    function renderSvgToPngBlob(containerSelector) {
       return new Promise((resolve, reject) => {
-        const svgEl = document.querySelector('#receiptContainer svg');
+        const svgEl = document.querySelector(containerSelector + ' svg');
+        if (!svgEl) return reject(new Error('no svg'));
         const svgData = new XMLSerializer().serializeToString(svgEl);
         const url = URL.createObjectURL(new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' }));
         const img = new Image();
         img.onload = () => {
           const scale = 2;
           const canvas = document.createElement('canvas');
-          const w = svgEl.viewBox?.baseVal?.width  || parseFloat(svgEl.getAttribute('width'))  || 480;
-          const h = svgEl.viewBox?.baseVal?.height || parseFloat(svgEl.getAttribute('height')) || 900;
+          const w = svgEl.viewBox?.baseVal?.width  || parseFloat(svgEl.getAttribute('width'))  || 460;
+          const h = svgEl.viewBox?.baseVal?.height || parseFloat(svgEl.getAttribute('height')) || 700;
           canvas.width = w * scale; canvas.height = h * scale;
           const ctx = canvas.getContext('2d');
           ctx.scale(scale, scale); ctx.drawImage(img, 0, 0);
           URL.revokeObjectURL(url);
           canvas.toBlob((png) => (png ? resolve(png) : reject(new Error('toBlob'))), 'image/png');
         };
-        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('svg')); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('svg_load')); };
         img.src = url;
       });
     }
 
-    // Save PNG
-    document.getElementById('btnPng').addEventListener('click', async () => {
-      try {
-        const url = URL.createObjectURL(await renderPngBlob());
-        const a = document.createElement('a');
-        a.href = url; a.download = 'token-carbon.png'; a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      } catch {}
-    });
-
-    // Transient label feedback on a copy button
     const flashTimers = {};
     function flash(id, msg) {
       const lbl = document.getElementById(id);
+      if (!lbl) return;
       if (!(id in flashTimers)) flashTimers[id] = { orig: lbl.textContent, timer: 0 };
       const st = flashTimers[id];
       clearTimeout(st.timer);
@@ -194,19 +466,35 @@ export function renderHtmlTemplate(data) {
       st.timer = setTimeout(() => { lbl.textContent = st.orig; }, 1800);
     }
 
-    // Copy the receipt as an image. The blob is passed as a promise so the clipboard write
-    // starts inside the click gesture (Safari requires it); needs a secure context (localhost is).
+    // 1. Left Receipt Actions
+    document.getElementById('btnSvg').addEventListener('click', () => {
+      const svgEl = document.querySelector('#receiptContainer svg');
+      const blob = new Blob([svgEl.outerHTML], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'token-carbon-receipt.svg'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('btnPng').addEventListener('click', async () => {
+      try {
+        const url = URL.createObjectURL(await renderSvgToPngBlob('#receiptContainer'));
+        const a = document.createElement('a');
+        a.href = url; a.download = 'token-carbon-receipt.png'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (e) { console.error(e); }
+    });
+
     document.getElementById('btnCopyImg').addEventListener('click', async () => {
       try {
         if (!navigator.clipboard || !window.ClipboardItem) throw new Error('unsupported');
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': renderPngBlob() })]);
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': renderSvgToPngBlob('#receiptContainer') })]);
         flash('btnCopyImgLabel', ${JSON.stringify(w.copied)});
       } catch {
         flash('btnCopyImgLabel', ${JSON.stringify(w.copyFailed)});
       }
     });
 
-    // Copy ASCII text
     document.getElementById('btnCopy').addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(asciiText);
@@ -214,15 +502,70 @@ export function renderHtmlTemplate(data) {
       } catch {}
     });
 
-    // Language switch (preserves all other query params)
+    // 2. Right Ranking Ticket Actions
+    document.getElementById('btnRankingSvg').addEventListener('click', () => {
+      const svgEl = document.querySelector('#rankingSvgContainer svg');
+      const blob = new Blob([svgEl.outerHTML], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'token-carbon-ranking-card.svg'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('btnRankingPng').addEventListener('click', async () => {
+      try {
+        const url = URL.createObjectURL(await renderSvgToPngBlob('#rankingSvgContainer'));
+        const a = document.createElement('a');
+        a.href = url; a.download = 'token-carbon-ranking-card.png'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (e) { console.error(e); }
+    });
+
+    document.getElementById('btnRankingCopyImg').addEventListener('click', async () => {
+      try {
+        if (!navigator.clipboard || !window.ClipboardItem) throw new Error('unsupported');
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': renderSvgToPngBlob('#rankingSvgContainer') })]);
+        flash('btnRankingCopyImgLabel', ${JSON.stringify(w.copied)});
+      } catch {
+        flash('btnRankingCopyImgLabel', ${JSON.stringify(w.copyFailed)});
+      }
+    });
+
+    // 3. Language toggle
     document.getElementById('btnLang').addEventListener('click', () => {
       const u = new URL(window.location);
       const cur = u.searchParams.get('lang') || '${lang}';
       u.searchParams.set('lang', cur === 'zh' ? 'en' : 'zh');
       window.location.href = u.toString();
     });
+
+    // 4. Fetch Global Top 10 Snapshot from local proxy /api/top
+    async function loadBoardPreview() {
+      const listEl = document.getElementById('boardList');
+      try {
+        const res = await fetch('/api/top');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const topList = (data.boards && data.boards.all) ? data.boards.all.slice(0, 10) : [];
+        if (!topList.length) {
+          listEl.innerHTML = '<li class="board-item" style="color:var(--dim);">${isZh ? '暂无上榜用户' : 'No records yet'}</li>';
+          return;
+        }
+
+        listEl.innerHTML = topList.map(u => {
+          const isMe = myLogin && (u.login?.toLowerCase() === myLogin.toLowerCase());
+          return \`<li class="board-item \${isMe ? 'is-me' : ''}">
+            <span class="board-rk">#\${u.rank}</span>
+            <span class="board-who">\${isMe ? '👉 ' : ''}@\${u.login} \${isMe ? '${isZh ? '(我)' : '(YOU)'}' : ''}</span>
+            <span class="board-val">\${Number(u.kwh).toFixed(2)} kWh</span>
+          </li>\`;
+        }).join('');
+      } catch (err) {
+        listEl.innerHTML = '<li class="board-item" style="color:var(--dim);">${isZh ? '榜单数据未连上，访问线上官网查看' : 'Could not load board preview'}</li>';
+      }
+    }
+    loadBoardPreview();
   </script>
 </body>
 </html>`;
 }
-

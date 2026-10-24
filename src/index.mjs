@@ -6,6 +6,7 @@ import { getI18n } from './i18n/index.mjs';
 import { renderAsciiReceipt } from './formatters/ascii-receipt.mjs';
 import { renderSvgReceipt } from './formatters/svg-receipt.mjs';
 import { renderHtmlTemplate } from './formatters/html-template.mjs';
+import { renderRankingSvgReceipt } from './formatters/ranking-receipt.mjs';
 import { startWebPreview } from './server/web-preview.mjs';
 
 export {
@@ -17,6 +18,7 @@ export {
   renderAsciiReceipt,
   renderSvgReceipt,
   renderHtmlTemplate,
+  renderRankingSvgReceipt,
   startWebPreview
 };
 
