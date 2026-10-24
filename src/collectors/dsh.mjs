@@ -130,7 +130,7 @@ export class DshCollector extends BaseCollector {
         const cRead = Number(usage.cacheReadTokens) || 0;
         const cWrite = Number(usage.cacheWriteTokens) || 0;
         const totalInp = inp + cRead;
-        if (totalInp + out === 0) continue;
+        if (totalInp + cWrite + out === 0) continue;
 
         records.push({
           source: 'dsh',
@@ -139,13 +139,13 @@ export class DshCollector extends BaseCollector {
           sessionId,
           timestamp: Number(rec.time),
           model: rec.data.message?.source?.model || 'deepseek',
-          tokens: { input: totalInp, output: out, cacheRead: cRead, cacheWrite: cWrite, total: totalInp + out }
+          tokens: { input: totalInp, output: out, cacheRead: cRead, cacheWrite: cWrite, total: totalInp + cWrite + out }
         });
         tokens.input += totalInp;
         tokens.output += out;
         tokens.cacheRead += cRead;
         tokens.cacheWrite += cWrite;
-        tokens.total += totalInp + out;
+        tokens.total += totalInp + cWrite + out;
       }
     }
 

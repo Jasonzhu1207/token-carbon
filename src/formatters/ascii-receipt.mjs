@@ -3,6 +3,8 @@
  * 精准处理 CJK 全角字符宽度 (2字符) 与 ANSI 颜色代码，确保排版严格对齐不漂移。
  */
 
+import { CONSTANTS } from '../engine/physics.mjs';
+
 // 计算字符串在终端中的视觉列宽 (CJK字符计为 2，半角字符计为 1，忽略 ANSI 色彩序列)
 export function visualWidth(str) {
   if (!str) return 0;
@@ -162,10 +164,10 @@ export function renderAsciiReceipt(data, options = {}) {
   const fmtTok = (n) => n.toLocaleString();
   const fmtWh = (wh) => (wh < 1000 ? `${wh.toFixed(1)} Wh` : `${(wh / 1000).toFixed(2)} kWh`);
 
-  const inWh = (physics.tokens.uncachedInput * 0.5) / 1000;
-  const outWh = (physics.tokens.output * 3.0) / 1000;
-  const cReadWh = (physics.tokens.cacheRead * 0.08) / 1000;
-  const cWriteWh = (physics.tokens.cacheWrite * 0.55) / 1000;
+  const inWh = (physics.tokens.uncachedInput * CONSTANTS.K_IN_WH_PER_1K) / 1000;
+  const outWh = (physics.tokens.output * CONSTANTS.K_OUT_WH_PER_1K) / 1000;
+  const cReadWh = (physics.tokens.cacheRead * CONSTANTS.K_CACHE_READ_WH_PER_1K) / 1000;
+  const cWriteWh = (physics.tokens.cacheWrite * CONSTANTS.K_CACHE_WRITE_WH_PER_1K) / 1000;
 
   lines.push(padThreeCols(t.table.inputPrompt, fmtTok(physics.tokens.uncachedInput), fmtWh(inWh), 26, 14, 11));
   lines.push(padThreeCols(t.table.outputCompletion, fmtTok(physics.tokens.output), fmtWh(outWh), 26, 14, 11));

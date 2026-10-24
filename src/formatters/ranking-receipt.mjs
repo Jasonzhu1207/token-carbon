@@ -10,8 +10,15 @@ function escapeXml(unsafe) {
     .replace(/'/g, '&apos;');
 }
 
+function fmtTokens(n) {
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+  return String(n);
+}
+
 /**
- * 矢量 SVG 上榜排名战报小票生成器
+ * 矢量 SVG 上榜排名战报小票生成器 (与 tokencarbon.si 保持一致设计)
  * @param {Object} data - 包含 physics, equivalents, i18n, submission 或 rankInfo, login
  * @returns {string} SVG 文本
  */
@@ -48,11 +55,10 @@ export function renderRankingSvgReceipt(data) {
     }
   }
 
-  const width = 460;
+  const width = 420;
   const padding = 24;
-  const contentWidth = width - padding * 2;
   const rows = [];
-  let currentY = 46;
+  let currentY = 38;
 
   function addRow(type, payload) {
     rows.push({ type, y: currentY, ...payload });
@@ -60,61 +66,103 @@ export function renderRankingSvgReceipt(data) {
   }
 
   // Header
-  const titleText = isZh ? 'VIBE CODING 碳排放榜' : 'VIBE CODING CARBON BOARD';
+  const titleText = 'VIBE CODING CARBON BOARD';
   const subTitle = isZh ? '- 上榜认证战报 -' : '- RANKING RECEIPT -';
-  addRow('center', { text: titleText, size: 16, weight: 'bold', gap: 20 });
-  addRow('center', { text: subTitle, size: 12, fill: '#666', gap: 16 });
-  addRow('divider', { style: 'double', gap: 18 });
+  addRow('center', { text: titleText, size: 15, weight: 'bold', fill: '#1c1b18', gap: 18 });
+  addRow('center', { text: subTitle, size: 11, fill: '#77736a', gap: 14 });
+  addRow('divider', { style: 'dash', gap: 24 });
 
   // Metadata
-  const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
-  addRow('twoEnds', { left: isZh ? '上榜用户:' : 'CODER:', right: `@${login}`, size: 12, weight: 'bold', gap: 18 });
-  addRow('twoEnds', { left: isZh ? '认证时间:' : 'TIMESTAMP:', right: `${nowStr} UTC`, size: 11, fill: '#555', gap: 18 });
-  addRow('divider', { style: 'dash', gap: 18 });
+  const nowStr = new Date().toISOString().slice(0, 10);
+  addRow('twoEnds', { left: 'CODER:', right: `@${login}`, size: 12, leftFill: '#77736a', rightFill: '#1c1b18', rightWeight: 'bold', gap: 20 });
+  addRow('twoEnds', { left: 'DATE:', right: nowStr, size: 11, leftFill: '#77736a', rightFill: '#77736a', gap: 12 });
+  addRow('divider', { style: 'dash', gap: 26 });
 
   // Big Rank Block
-  addRow('center', { text: isZh ? '[ 2026 年度排位 ]' : '[ 2026 ANNUAL STANDING ]', size: 12, weight: 'bold', fill: '#0284c7', gap: 24 });
+  addRow('center', { text: isZh ? '[ 2026 年度总排位 ]' : '[ 2026 ANNUAL STANDING ]', size: 12, weight: 'bold', fill: '#0284c7', gap: 44 });
   const rankStr = rankAll ? `NO. ${String(rankAll).padStart(2, '0')}` : 'TOP TIER';
-  addRow('center', { text: rankStr, size: 34, weight: 'bold', fill: '#c8321e', gap: 32 });
-  addRow('center', { text: isZh ? `>>> 击败了 ${beatVal}% 的 AI 程序员 <<<` : `>>> Beats ${beatVal}% of AI Coders <<<`, size: 13, weight: 'bold', fill: '#16a34a', gap: 18 });
-  if (rank30d) {
-    addRow('center', { text: isZh ? `( 近 30 天排位: NO. ${rank30d} · 样本 ${totalUsers} 人 )` : `( Last 30 Days: #${rank30d} · ${totalUsers} people )`, size: 11, fill: '#666', gap: 20 });
-  } else {
-    addRow('center', { text: isZh ? `( 榜上共 ${totalUsers} 人 )` : `( Total ${totalUsers} people on board )`, size: 11, fill: '#666', gap: 20 });
-  }
-  addRow('divider', { style: 'dash', gap: 20 });
+  addRow('center', { text: rankStr, size: 40, weight: '900', fill: '#c8321e', gap: 26 });
+  addRow('center', { text: isZh ? `>>> 击败了 ${beatVal}% 的 AI 程序员 <<<` : `>>> Beats ${beatVal}% of AI Coders <<<`, size: 13, weight: 'bold', fill: '#16a34a', gap: 20 });
+  const subStandingText = rank30d
+    ? (isZh ? `( 近 30 天第 ${rank30d} 名 · 共 ${totalUsers} 人 )` : `( Last 30 Days: #${rank30d} · ${totalUsers} people )`)
+    : (isZh ? `( 榜上共 ${totalUsers} 人 )` : `( Total ${totalUsers} people on board )`);
+  addRow('center', { text: subStandingText, size: 11, fill: '#77736a', gap: 16 });
+  addRow('divider', { style: 'dash', gap: 22 });
 
   // Carbon Stats
-  addRow('center', { text: isZh ? '--- 核心碳排战绩 ---' : '--- CARBON RECORD ---', size: 12, weight: 'bold', fill: '#666', gap: 18 });
-  const fmtTok = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(2)} M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)} K` : String(n));
+  addRow('center', { text: isZh ? '--- 核心排碳战绩 ---' : '--- CARBON RECORD ---', size: 12, weight: 'bold', fill: '#77736a', gap: 26 });
   const kwh = physics?.energy?.facilityKwh || 0;
   const kgCo2 = physics?.carbon?.kg || 0;
 
-  addRow('twoEnds', { left: isZh ? '总耗电量:' : 'Total Energy:', right: `${kwh.toFixed(2)} kWh (${fmtTok(totalTokens)} TOK)`, size: 12, weight: 'bold', gap: 18 });
-  addRow('twoEnds', { left: isZh ? '碳排放量:' : 'Carbon Emission:', right: `${kgCo2.toFixed(2)} kg CO2e`, size: 12, weight: 'bold', fill: '#c8321e', gap: 18 });
+  addRow('twoEnds', {
+    left: isZh ? '总消耗量:' : 'Total Energy:',
+    right: `${kwh.toFixed(2)} kWh (${fmtTokens(totalTokens)} TOK)`,
+    size: 12,
+    leftFill: '#1c1b18',
+    rightFill: '#1c1b18',
+    rightWeight: 'bold',
+    gap: 22
+  });
+  addRow('twoEnds', {
+    left: isZh ? '碳排放量:' : 'Carbon Emission:',
+    right: `${kgCo2.toFixed(2)} kg CO2e`,
+    size: 12,
+    leftFill: '#1c1b18',
+    rightFill: '#c8321e',
+    rightWeight: 'bold',
+    gap: 22
+  });
+
+  const turns = registry?.stats?.totalTurns ?? sub.turns ?? sub.turnsAll ?? null;
+  if (turns) {
+    addRow('twoEnds', {
+      left: isZh ? '对话总轮数:' : 'Total Turns:',
+      right: isZh ? `${Number(turns).toLocaleString()} 轮` : `${Number(turns).toLocaleString()} turns`,
+      size: 12,
+      leftFill: '#1c1b18',
+      rightFill: '#1c1b18',
+      gap: 22
+    });
+  }
+
   if (topAppStr) {
-    addRow('twoEnds', { left: isZh ? '主力武器:' : 'Primary Tool:', right: topAppStr, size: 12, gap: 18 });
+    addRow('twoEnds', {
+      left: isZh ? '主力武器:' : 'Primary Tool:',
+      right: topAppStr,
+      size: 12,
+      leftFill: '#1c1b18',
+      rightFill: '#1c1b18',
+      gap: 22
+    });
   }
+
   if (equivalents) {
-    const eqKettles = equivalents.kettles || 0;
-    addRow('twoEnds', { left: isZh ? '趣味折算:' : 'Equivalent:', right: isZh ? `烧开 ${eqKettles} 壶水` : `${eqKettles} kettles boiled`, size: 12, gap: 22 });
+    const eqKettles = equivalents.kettles?.formatted ?? (typeof equivalents.kettles === 'number' ? String(equivalents.kettles) : (equivalents.kettles?.value != null ? String(equivalents.kettles.value) : '0'));
+    addRow('twoEnds', {
+      left: isZh ? '趣味折算:' : 'Equivalent:',
+      right: isZh ? `烧开 ${eqKettles} 壶水` : `${eqKettles} kettles boiled`,
+      size: 12,
+      leftFill: '#1c1b18',
+      rightFill: '#1c1b18',
+      gap: 22
+    });
   }
-  addRow('divider', { style: 'dash', gap: 20 });
+  addRow('divider', { style: 'dash', gap: 32 });
 
   // Verdict Stamp
-  addRow('center', { text: `【 ${verdict.title} 】`, size: 16, weight: 'bold', fill: '#1c1b18', gap: 22 });
-  const wrappedComment = wrapText(verdict.comment, 26);
-  for (const line of wrappedComment) {
-    addRow('center', { text: `"${line}"`, size: 11, fill: '#555', gap: 16 });
+  addRow('center', { text: `【 ${verdict.title} 】`, size: 16, weight: 'bold', fill: '#1c1b18', gap: 20 });
+  const fullComment = `"${verdict.comment}"`;
+  const commentLines = wrapText(fullComment, 52);
+  for (let i = 0; i < commentLines.length; i++) {
+    const isLast = i === commentLines.length - 1;
+    addRow('center', { text: commentLines[i], size: 11, fill: '#555', gap: isLast ? 22 : 16 });
   }
-  currentY += 8;
 
   // Footer
-  addRow('divider', { style: 'double', gap: 18 });
-  addRow('center', { text: isZh ? '查榜 / 测测你的碳排' : 'Check Board / Test Your Carbon', size: 11, fill: '#777', gap: 16 });
-  addRow('center', { text: 'tokencarbon.si', size: 13, weight: 'bold', letterSpacing: '2px', gap: 20 });
+  addRow('divider', { style: 'solid', gap: 26 });
+  addRow('center', { text: 'tokencarbon.si', size: 12, weight: 'bold', letterSpacing: '2px', fill: '#1c1b18', gap: 20 });
 
-  const totalHeight = currentY + 16;
+  const totalHeight = currentY + 12;
 
   // Build SVG nodes
   let nodes = '';
@@ -126,45 +174,30 @@ export function renderRankingSvgReceipt(data) {
     if (r.type === 'center') {
       nodes += `  <text x="${width / 2}" y="${r.y}" font-size="${r.size}" text-anchor="middle"${weight}${fill}${ls}>${escapeXml(r.text)}</text>\n`;
     } else if (r.type === 'twoEnds') {
-      nodes += `  <text x="${padding}" y="${r.y}" font-size="${r.size}" text-anchor="start"${weight}${fill}>${escapeXml(r.left)}</text>\n`;
-      nodes += `  <text x="${width - padding}" y="${r.y}" font-size="${r.size}" text-anchor="end"${weight}${fill}>${escapeXml(r.right)}</text>\n`;
+      const leftWeight = r.leftWeight ? ` font-weight="${r.leftWeight}"` : weight;
+      const leftFill = r.leftFill ? ` fill="${r.leftFill}"` : fill;
+      const rightWeight = r.rightWeight ? ` font-weight="${r.rightWeight}"` : weight;
+      const rightFill = r.rightFill ? ` fill="${r.rightFill}"` : fill;
+      nodes += `  <text x="${padding}" y="${r.y}" font-size="${r.size}" text-anchor="start"${leftWeight}${leftFill}>${escapeXml(r.left)}</text>\n`;
+      nodes += `  <text x="${width - padding}" y="${r.y}" font-size="${r.size}" text-anchor="end"${rightWeight}${rightFill}>${escapeXml(r.right)}</text>\n`;
     } else if (r.type === 'divider') {
-      if (r.style === 'double') {
-        nodes += `  <line x1="${padding}" y1="${r.y - 3}" x2="${width - padding}" y2="${r.y - 3}" stroke="#b9b4a8" stroke-width="1.5" />\n`;
-        nodes += `  <line x1="${padding}" y1="${r.y + 1}" x2="${width - padding}" y2="${r.y + 1}" stroke="#b9b4a8" stroke-width="1.5" />\n`;
+      if (r.style === 'solid') {
+        nodes += `  <line x1="20" y1="${r.y}" x2="${width - 20}" y2="${r.y}" stroke="#b9b4a8" stroke-width="1.5" />\n`;
+      } else if (r.style === 'double') {
+        nodes += `  <line x1="20" y1="${r.y - 2}" x2="${width - 20}" y2="${r.y - 2}" stroke="#b9b4a8" stroke-width="1.5" />\n`;
+        nodes += `  <line x1="20" y1="${r.y + 2}" x2="${width - 20}" y2="${r.y + 2}" stroke="#b9b4a8" stroke-width="1.5" />\n`;
       } else {
-        nodes += `  <line x1="${padding}" y1="${r.y}" x2="${width - padding}" y2="${r.y}" stroke="#b9b4a8" stroke-width="1" stroke-dasharray="4,3" />\n`;
+        nodes += `  <line x1="20" y1="${r.y}" x2="${width - 20}" y2="${r.y}" stroke="#b9b4a8" stroke-dasharray="4,3" />\n`;
       }
     }
-  }
-
-  // Jagged edges
-  const step = 8;
-  const count = Math.floor(width / step);
-  let topPoints = `0,0`;
-  for (let i = 0; i < count; i++) {
-    const x1 = i * step + step / 2;
-    const x2 = (i + 1) * step;
-    topPoints += ` ${x1},5 ${x2},0`;
-  }
-  let btmPoints = `0,${totalHeight}`;
-  for (let i = 0; i < count; i++) {
-    const x1 = i * step + step / 2;
-    const x2 = (i + 1) * step;
-    btmPoints += ` ${x1},${totalHeight - 5} ${x2},${totalHeight}`;
   }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${totalHeight}" width="${width}" height="${totalHeight}">
   <defs>
     <style>
-      text { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Consolas, "Courier New", "Noto Sans Mono CJK SC", "Microsoft YaHei", monospace; }
+      text { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Consolas, monospace; }
     </style>
   </defs>
-  <!-- Paper background -->
-  <polygon points="0,0 ${width},0 ${width},${totalHeight} 0,${totalHeight}" fill="#faf9f6" />
-  <polygon points="${topPoints} ${width},0 0,0" fill="#e7e3da" />
-  <polygon points="${btmPoints} ${width},${totalHeight} 0,${totalHeight}" fill="#e7e3da" />
-  <!-- Shadow border line -->
-  <rect x="0" y="0" width="${width}" height="${totalHeight}" fill="none" stroke="rgba(0,0,0,0.08)" stroke-width="1" />
+  <rect width="${width}" height="${totalHeight}" fill="#faf9f6" stroke="#b9b4a8" stroke-width="1.5" />
 ${nodes}</svg>`;
 }

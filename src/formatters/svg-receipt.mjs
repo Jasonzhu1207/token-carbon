@@ -1,4 +1,5 @@
 import { wrapText } from './ascii-receipt.mjs';
+import { CONSTANTS } from '../engine/physics.mjs';
 
 /**
  * 矢量 SVG 热敏小票生成器
@@ -59,14 +60,18 @@ export function renderSvgReceipt(data) {
   const fmtTok = (n) => n.toLocaleString();
   const fmtWh = (wh) => (wh < 1000 ? `${wh.toFixed(1)} Wh` : `${(wh / 1000).toFixed(2)} kWh`);
 
-  const inWh = (physics.tokens.uncachedInput * 0.5) / 1000;
-  const outWh = (physics.tokens.output * 3.0) / 1000;
-  const cReadWh = (physics.tokens.cacheRead * 0.08) / 1000;
+  const inWh = (physics.tokens.uncachedInput * CONSTANTS.K_IN_WH_PER_1K) / 1000;
+  const outWh = (physics.tokens.output * CONSTANTS.K_OUT_WH_PER_1K) / 1000;
+  const cReadWh = (physics.tokens.cacheRead * CONSTANTS.K_CACHE_READ_WH_PER_1K) / 1000;
+  const cWriteWh = (physics.tokens.cacheWrite * CONSTANTS.K_CACHE_WRITE_WH_PER_1K) / 1000;
 
   addRow('twoEnds', { left: `${t.table.inputPrompt} (${fmtTok(physics.tokens.uncachedInput)})`, right: fmtWh(inWh), size: 12, gap: 18 });
   addRow('twoEnds', { left: `${t.table.outputCompletion} (${fmtTok(physics.tokens.output)})`, right: fmtWh(outWh), size: 12, gap: 18 });
   if (physics.tokens.cacheRead > 0) {
     addRow('twoEnds', { left: `${t.table.cacheRead} (${fmtTok(physics.tokens.cacheRead)})`, right: fmtWh(cReadWh), size: 12, gap: 18 });
+  }
+  if (physics.tokens.cacheWrite > 0) {
+    addRow('twoEnds', { left: `${t.table.cacheWrite} (${fmtTok(physics.tokens.cacheWrite)})`, right: fmtWh(cWriteWh), size: 12, gap: 18 });
   }
   addRow('divider', { style: 'dash', gap: 18 });
   addRow('twoEnds', { left: t.table.totalTokens, right: `${fmtTok(physics.tokens.total)} TOK`, size: 13, weight: 'bold', gap: 24 });
@@ -76,6 +81,7 @@ export function renderSvgReceipt(data) {
   addRow('twoEnds', { left: t.physics.itEnergy, right: `${physics.energy.itKwh.toFixed(3)} kWh`, size: 12, gap: 18 });
   addRow('twoEnds', { left: t.physics.pueEnergy, right: `${physics.energy.facilityKwh.toFixed(3)} kWh`, size: 12, weight: 'bold', gap: 18 });
   addRow('twoEnds', { left: t.physics.jouleHeat, right: `${physics.energy.megaJoules.toFixed(2)} MJ`, size: 12, gap: 18 });
+  addRow('twoEnds', { left: t.physics.calories, right: `${physics.energy.kcal.toFixed(1)} kcal`, size: 12, gap: 18 });
   addRow('twoEnds', { left: t.physics.carbonEmission, right: `${physics.carbon.kg.toFixed(3)} kg CO2e`, size: 13, weight: 'bold', fill: '#dc2626', gap: 24 });
 
   // Equivalents section

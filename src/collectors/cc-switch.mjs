@@ -80,7 +80,7 @@ export class CcSwitchCollector extends BaseCollector {
         const cRead = Number(row.cache_read_tokens) || 0;
         const cWrite = Number(row.cache_creation_tokens) || 0;
         const totalInp = totalInput(app, Number(row.input_tokens) || 0, cRead, cWrite, row.semantics);
-        const totalTok = totalInp + out;
+        const totalTok = totalInp + cWrite + out;
 
         if (row.session_id) sessionIds.add(row.session_id);
         appTypes.add(app);
@@ -122,7 +122,7 @@ export class CcSwitchCollector extends BaseCollector {
           const cWrite = Number(row.cache_creation_tokens) || 0;
           const totalInp = totalInput(app, Number(row.input_tokens) || 0, cRead, cWrite, row.semantics);
           const turns = Number(row.request_count) || 0;
-          if (totalInp + out === 0 && turns === 0) continue;
+          if (totalInp + cWrite + out === 0 && turns === 0) continue;
           rollups.push({
             source: 'cc-switch-rollup',
             appType: app,
@@ -131,7 +131,7 @@ export class CcSwitchCollector extends BaseCollector {
             timestamp,
             turns,
             model: row.model || 'unknown',
-            tokens: { input: totalInp, output: out, cacheRead: cRead, cacheWrite: cWrite, total: totalInp + out }
+            tokens: { input: totalInp, output: out, cacheRead: cRead, cacheWrite: cWrite, total: totalInp + cWrite + out }
           });
         }
       }

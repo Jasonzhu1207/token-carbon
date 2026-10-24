@@ -202,4 +202,28 @@ test('renderRankingSvgReceipt - produces valid SVG with rank, beat and metrics',
   assert.ok(svg.includes('NO. 03'));
   assert.ok(svg.includes('99.8%'));
   assert.ok(svg.includes('15.82 kWh'));
+  assert.ok(!svg.includes('[object Object]'));
 });
+
+test('renderRankingSvgReceipt - handles structured equivalents.kettles object without [object Object]', () => {
+  const i18n = getI18n('zh');
+  const svg = renderRankingSvgReceipt({
+    i18n,
+    physics: {
+      tokens: { total: 12500000 },
+      energy: { facilityKwh: 15.82 },
+      carbon: { kg: 6.48 }
+    },
+    equivalents: { kettles: { value: 125, formatted: '125.0' } },
+    submission: {
+      login: 'Jasonzhu1207',
+      totalUsers: 1420,
+      rank: { all: 3, d30: 1 },
+      beat: { all: 99.8, d30: 99.9 }
+    }
+  });
+
+  assert.ok(svg.includes('烧开 125.0 壶水'));
+  assert.ok(!svg.includes('[object Object]'));
+});
+

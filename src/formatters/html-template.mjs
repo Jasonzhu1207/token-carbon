@@ -289,8 +289,7 @@ export function renderHtmlTemplate(data) {
     }
     .ranking-svg-wrap {
       width: 100%;
-      border: 1px solid var(--rule);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.08);
       margin-bottom: 12px;
     }
     .ranking-svg-wrap svg { display: block; width: 100%; height: auto; }

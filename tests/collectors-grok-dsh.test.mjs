@@ -136,3 +136,29 @@ test('Registry - aggregates native collectors with cacheWrite and correct tool m
   assert.equal(r.tokens.total, 15 + 80 + 65);
   assert.equal(r.stats.totalTurns, 3);
 });
+
+test('DSH - counts cacheWriteTokens in records and tokens.total', async () => {
+  const home = tmp();
+  const sid = 's-cw';
+  const t = Date.parse('2026-08-01T12:00:00Z');
+  const dir = path.join(home, 'sessions', '--proj--', sid);
+  fs.mkdirSync(dir, { recursive: true });
+  const line = dshMsg('cw1', t, { inputTokens: 100, outputTokens: 50, cacheReadTokens: 20, cacheWriteTokens: 30 });
+  fs.writeFileSync(path.join(dir, 'session.jsonl'), line + '\n');
+
+  const r = await new DshCollector(home).collect(all);
+  assert.equal(r.exists, true);
+  assert.equal(r.records.length, 1);
+  // input = 100 + 20 = 120, output = 50, cacheRead = 20, cacheWrite = 30, total = 120 + 30 + 50 = 200
+  assert.deepEqual(r.records[0].tokens, {
+    input: 120,
+    output: 50,
+    cacheRead: 20,
+    cacheWrite: 30,
+    total: 200
+  });
+  assert.equal(r.tokens.total, 200);
+  assert.equal(r.tokens.cacheWrite, 30);
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
