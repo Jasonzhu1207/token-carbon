@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderSvgReceipt } from '../src/formatters/svg-receipt.mjs';
 import { renderAsciiReceipt } from '../src/formatters/ascii-receipt.mjs';
-import { renderRankingSvgReceipt } from '../src/formatters/ranking-receipt.mjs';
+import { renderRankingSvgReceipt, wrapReceiptComment } from '../src/formatters/ranking-receipt.mjs';
 import { calculatePhysics, CONSTANTS } from '../src/engine/physics.mjs';
 import { calculateEquivalents } from '../src/engine/equivalents.mjs';
 import { getI18n } from '../src/i18n/index.mjs';
@@ -112,4 +112,28 @@ test('Formatters - RankingReceipt produces clean SVG matching tokencarbon.si wit
 
   // Comments must not have repetitive double quotes
   assert.ok(!svg.includes('""'), 'SVG must not have empty or duplicate quote marks');
+
+  // Comment for heavy emitter must stay on a single line matching tokencarbon.si without orphan lines
+  assert.ok(svg.includes('冷却塔都认识你了。项目能不能跑不知道，电表倒是一直在跑。'), 'Comment must not awkwardly split into orphan lines');
+
+  // Font family must match tokencarbon.si
+  assert.ok(svg.includes('font-family: ui-monospace, "SF Mono", Consolas, monospace;'));
+});
+
+test('Formatters - wrapReceiptComment balances lines and respects natural punctuation', () => {
+  // 1. Single line comment does not wrap
+  const single = wrapReceiptComment('电表基本没动。看来代码真是你自己写的。', 60);
+  assert.equal(single.length, 1);
+  assert.equal(single[0], '"电表基本没动。看来代码真是你自己写的。"');
+
+  // 2. Heavy emitter comment (width 58) fits on a single line at maxWidth 60
+  const heavy = wrapReceiptComment('冷却塔都认识你了。项目能不能跑不知道，电表倒是一直在跑。', 60);
+  assert.equal(heavy.length, 1);
+  assert.equal(heavy[0], '"冷却塔都认识你了。项目能不能跑不知道，电表倒是一直在跑。"');
+
+  // 3. Multi-sentence comment splits cleanly at punctuation without mid-word breaking
+  const multi = wrapReceiptComment('机房多开了一台空调，算你的。你写得最多的一行代码是「还是不对，再看看」。', 60);
+  assert.equal(multi.length, 2);
+  assert.equal(multi[0], '"机房多开了一台空调，算你的。');
+  assert.equal(multi[1], '你写得最多的一行代码是「还是不对，再看看」。"');
 });

@@ -1,4 +1,4 @@
-import { wrapText } from './ascii-receipt.mjs';
+import { wrapText, visualWidth } from './ascii-receipt.mjs';
 
 function escapeXml(unsafe) {
   if (unsafe === undefined || unsafe === null) return '';
@@ -15,6 +15,52 @@ function fmtTokens(n) {
   if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
   if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
   return String(n);
+}
+
+/**
+ * 将战报评语格式化为 1~2 行并包裹唯一引号，优先在自然句读断句，避免难看的孤字换行
+ * @param {string} comment
+ * @param {number} maxWidth
+ * @returns {string[]}
+ */
+export function wrapReceiptComment(comment, maxWidth = 60) {
+  const full = `"${comment}"`;
+  if (visualWidth(full) <= maxWidth) {
+    return [full];
+  }
+
+  // 优先在句号、感叹号、问号处做自然换行与宽度均衡
+  const sentences = comment.split(/(?<=[。！？!?])/g).filter(Boolean);
+  if (sentences.length >= 2) {
+    let bestSplit = -1;
+    let bestDiff = Infinity;
+    for (let i = 1; i < sentences.length; i++) {
+      const part1 = sentences.slice(0, i).join('').trim();
+      const part2 = sentences.slice(i).join('').trim();
+      const w1 = visualWidth(`"${part1}`);
+      const w2 = visualWidth(`${part2}"`);
+      if (w1 <= maxWidth && w2 <= maxWidth) {
+        const diff = Math.abs(w1 - w2);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          bestSplit = i;
+        }
+      }
+    }
+    if (bestSplit !== -1) {
+      const p1 = sentences.slice(0, bestSplit).join('').trim();
+      const p2 = sentences.slice(bestSplit).join('').trim();
+      return [`"${p1}`, `${p2}"`];
+    }
+  }
+
+  // 降级为通用按词换行，确保只在首尾加引号
+  const lines = wrapText(comment, maxWidth - 4);
+  if (lines.length === 0) return [full];
+  if (lines.length === 1) return [`"${lines[0]}"`];
+  lines[0] = `"${lines[0]}`;
+  lines[lines.length - 1] = `${lines[lines.length - 1]}"`;
+  return lines;
 }
 
 /**
@@ -151,8 +197,7 @@ export function renderRankingSvgReceipt(data) {
 
   // Verdict Stamp
   addRow('center', { text: `【 ${verdict.title} 】`, size: 16, weight: 'bold', fill: '#1c1b18', gap: 20 });
-  const fullComment = `"${verdict.comment}"`;
-  const commentLines = wrapText(fullComment, 52);
+  const commentLines = wrapReceiptComment(verdict.comment, isZh ? 60 : 48);
   for (let i = 0; i < commentLines.length; i++) {
     const isLast = i === commentLines.length - 1;
     addRow('center', { text: commentLines[i], size: 11, fill: '#555', gap: isLast ? 22 : 16 });
@@ -195,7 +240,7 @@ export function renderRankingSvgReceipt(data) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${totalHeight}" width="${width}" height="${totalHeight}">
   <defs>
     <style>
-      text { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Consolas, monospace; }
+      text { font-family: ui-monospace, "SF Mono", Consolas, monospace; }
     </style>
   </defs>
   <rect width="${width}" height="${totalHeight}" fill="#faf9f6" stroke="#b9b4a8" stroke-width="1.5" />
