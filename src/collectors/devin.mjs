@@ -1,6 +1,5 @@
 import path from 'node:path';
 import fs from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
 import { BaseCollector } from './base.mjs';
 
 /**
@@ -116,6 +115,13 @@ export class DevinCollector extends BaseCollector {
 
     if (!this.exists(this.dbPath)) {
       return emptyResult;
+    }
+
+    let DatabaseSync;
+    try {
+      ({ DatabaseSync } = await import('node:sqlite'));
+    } catch {
+      return { ...emptyResult, error: 'node:sqlite requires Node 22.13+' };
     }
 
     let db;

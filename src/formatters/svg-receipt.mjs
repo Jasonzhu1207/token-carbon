@@ -1,4 +1,4 @@
-import { wrapText } from './ascii-receipt.mjs';
+import { wrapText, formatLocalDateTime } from './ascii-receipt.mjs';
 import { CONSTANTS } from '../engine/physics.mjs';
 
 /**
@@ -43,7 +43,7 @@ export function renderSvgReceipt(data) {
   if (t.header.storeBranch) addRow('center', { text: t.header.storeBranch, size: 12, fill: '#666', gap: 20 });
   addRow('divider', { style: 'double', gap: 18 });
 
-  const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+  const nowStr = formatLocalDateTime();
   const orderId = `VC-${Math.abs(physics.tokens.total).toString(16).toUpperCase().padStart(8, '0')}`;
   const periodLabel = lang === 'zh' ? registry.timeFilter.labelZh : registry.timeFilter.label;
 
@@ -99,12 +99,17 @@ export function renderSvgReceipt(data) {
 
   // Tools section
   addRow('center', { text: t.appBreakdown.sectionTitle, size: 13, weight: 'bold', gap: 20 });
+  let shownApps = 0;
   for (const [appKey, stat] of Object.entries(registry.byApp)) {
     if (stat.total > 0) {
+      shownApps++;
       const appName = t.appBreakdown[appKey] || appKey;
       const share = ((stat.total / Math.max(1, physics.tokens.total)) * 100).toFixed(1);
       addRow('twoEnds', { left: `${appName} (${stat.turns})`, right: `${fmtTok(stat.total)} (${share}%)`, size: 11, gap: 16 });
     }
+  }
+  if (shownApps === 0 && t.appBreakdown.empty) {
+    addRow('center', { text: t.appBreakdown.empty, size: 11, fill: '#777', gap: 18 });
   }
   addRow('gap', { gap: 10 });
 

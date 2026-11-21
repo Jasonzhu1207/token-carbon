@@ -1,6 +1,6 @@
 {
   "name": "token-carbon",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Turns your AI coding token usage into kWh and CO2, printed as a thermal receipt",
   "type": "module",
   "main": "src/index.mjs",
@@ -10,10 +10,11 @@
   },
   "scripts": {
     "start": "node ./bin/token-carbon.mjs",
+    "diagnose": "node ./scripts/diagnose.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.15.0"
   },
   "keywords": [
     "token-carbon",
@@ -35,6 +36,7 @@
   "files": [
     "bin",
     "src",
+    "!src/collectors/cc-switch.mjs",
     "README.md",
     "README_EN.md"
   ],

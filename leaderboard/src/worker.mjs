@@ -47,6 +47,21 @@ const githubApi = (env) => trimSlash(env.GITHUB_API_BASE || 'https://api.github.
 const publicOrigin = (env, request) => trimSlash(env.PUBLIC_ORIGIN || new URL(request.url).origin);
 const nowSec = () => Math.floor(Date.now() / 1000);
 
+/** 仅允许回跳到 PUBLIC_ORIGIN 本身或其同协议同端口子域名 (如 board.tokencarbon.si)，杜绝开放重定向。 */
+function allowedWebOrigin(env, request, candidate) {
+  const fallback = publicOrigin(env, request);
+  if (!candidate) return fallback;
+  try {
+    const pub = new URL(fallback);
+    const cand = new URL(candidate);
+    if (cand.origin === pub.origin) return cand.origin;
+    if (cand.protocol === pub.protocol && cand.port === pub.port && cand.hostname.endsWith('.' + pub.hostname)) {
+      return cand.origin;
+    }
+  } catch {}
+  return fallback;
+}
+
 // GitHub 不可达/超时时按"验证失败"处理, 而不是抛 500
 async function fetchGithubUser(env, ghToken) {
   try {
@@ -96,16 +111,19 @@ const loopback = (port, params) => {
   return new Response(null, { status: 302, headers: { location: u.toString(), 'cache-control': 'no-store' } });
 };
 
-/** 网页授权第 1 步: 把 CLI 的回跳端口与 PKCE challenge 签进 state, 跳转到 GitHub。 */
+/** 网页授权第 1 步: 把回跳目标与 PKCE challenge 签进 state, 跳转到 GitHub。 */
 async function handleAuthStart(request, env) {
   if (!env.GITHUB_CLIENT_SECRET || !env.GITHUB_CLIENT_ID) return json({ error: 'web_login_unavailable' }, 501);
   const params = parseStartParams(new URL(request.url).searchParams);
-  if (!params) return json({ error: 'bad_request' }, 400);
+  if (!params || (params.source === 'web' && !params.challenge)) return json({ error: 'bad_request' }, 400);
 
   const authorize = new URL(`${githubOAuth(env)}/login/oauth/authorize`);
   authorize.searchParams.set('client_id', env.GITHUB_CLIENT_ID);
   authorize.searchParams.set('redirect_uri', `${publicOrigin(env, request)}/api/auth/callback`);
-  authorize.searchParams.set('state', await signState(params, env.SESSION_SECRET, nowSec()));
+  const stateParams = params.source === 'web'
+    ? { ...params, origin: allowedWebOrigin(env, request, new URL(request.url).origin) }
+    : params;
+  authorize.searchParams.set('state', await signState(stateParams, env.SESSION_SECRET, nowSec()));
   return new Response(null, { status: 302, headers: { location: authorize.toString(), 'cache-control': 'no-store' } });
 }
 
@@ -117,9 +135,12 @@ async function handleAuthCallback(request, env) {
   if (!state) return page('链接过期了 / Link expired', '回终端重新运行一次 token-carbon。 / Run token-carbon again in the terminal.', 400);
 
   const isWeb = state.source === 'web';
+  const webTarget = allowedWebOrigin(env, request, state.origin);
   const webRedirect = (params) => {
-    const u = new URL(publicOrigin(env, request));
-    for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+    const u = new URL(webTarget);
+    const hash = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) hash.set(k, v);
+    u.hash = hash.toString();
     return new Response(null, { status: 302, headers: { location: u.toString(), 'cache-control': 'no-store' } });
   };
 
@@ -152,16 +173,16 @@ async function handleAuthCallback(request, env) {
   if (await isBanned(env, user.id)) return isWeb ? webRedirect({ error: 'banned' }) : loopback(state.port, { error: 'banned' });
 
   if (isWeb) {
-    const exp = nowSec() + SESSION_TTL_SEC;
-    const session = await signSession({ id: user.id, login: user.login, exp }, env.SESSION_SECRET);
-    return webRedirect({ session, login: user.login, id: String(user.id) });
+    if (!state.challenge) return webRedirect({ error: 'web_login_failed' });
+    const ticket = await signTicket({ id: user.id, login: user.login, challenge: state.challenge }, env.SESSION_SECRET, nowSec());
+    return webRedirect({ ticket });
   }
 
   const ticket = await signTicket({ id: user.id, login: user.login, challenge: state.challenge }, env.SESSION_SECRET, nowSec());
   return loopback(state.port, { ticket });
 }
 
-/** 网页授权第 3 步: CLI 用 PKCE verifier 兑换长期会话。 */
+/** 网页授权第 3 步: CLI 或网页端用 PKCE verifier 兑换长期会话。 */
 async function handleAuthRedeem(request, env) {
   const body = await readJson(request);
   const ticket = body && typeof body.ticket === 'string' ? body.ticket : '';

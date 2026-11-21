@@ -1,4 +1,4 @@
-import { wrapText, visualWidth } from './ascii-receipt.mjs';
+import { wrapText, visualWidth, formatLocalDateTime } from './ascii-receipt.mjs';
 
 function escapeXml(unsafe) {
   if (unsafe === undefined || unsafe === null) return '';
@@ -76,12 +76,13 @@ export function renderRankingSvgReceipt(data) {
   const sub = data.submission || data.rankInfo || {};
   const rank = sub.rank || {};
   const beat = sub.beat || {};
-  const login = sub.login || (sub.session && sub.session.login) || 'AI Coder';
-  const totalUsers = sub.totalUsers || 1;
+  const login = sub.login || (sub.session && sub.session.login) || (data.session && data.session.login) || null;
+  const totalUsers = Number.isFinite(sub.totalUsers) && sub.totalUsers > 0 ? sub.totalUsers : null;
 
   const rankAll = rank.all ?? sub.rankAll ?? null;
   const rank30d = rank.d30 ?? sub.rank30d ?? null;
-  const beatVal = beat.all ?? sub.beatVal ?? (rankAll && totalUsers ? Number(Math.max(0, Math.min(100, ((totalUsers - rankAll) / totalUsers) * 100)).toFixed(1)) : 99.0);
+  const isSubmitted = Boolean(rankAll || sub.ok || totalUsers);
+  const beatVal = beat.all ?? sub.beatVal ?? (rankAll && totalUsers ? Number(Math.max(0, Math.min(100, ((totalUsers - rankAll) / totalUsers) * 100)).toFixed(1)) : null);
 
   // Verdict
   const totalTokens = physics?.tokens?.total || 0;
@@ -113,26 +114,50 @@ export function renderRankingSvgReceipt(data) {
 
   // Header
   const titleText = 'VIBE CODING CARBON BOARD';
-  const subTitle = isZh ? '- 上榜认证战报 -' : '- RANKING RECEIPT -';
+  const subTitle = isSubmitted
+    ? (isZh ? '- 上榜认证战报 -' : '- RANKING RECEIPT -')
+    : (isZh ? '- 本地战报预览 -' : '- LOCAL SUMMARY CARD -');
   addRow('center', { text: titleText, size: 15, weight: 'bold', fill: '#1c1b18', gap: 18 });
   addRow('center', { text: subTitle, size: 11, fill: '#77736a', gap: 14 });
   addRow('divider', { style: 'dash', gap: 24 });
 
   // Metadata
-  const nowStr = new Date().toISOString().slice(0, 10);
-  addRow('twoEnds', { left: 'CODER:', right: `@${login}`, size: 12, leftFill: '#77736a', rightFill: '#1c1b18', rightWeight: 'bold', gap: 20 });
+  const nowStr = formatLocalDateTime().slice(0, 10);
+  const coderDisplay = login ? `@${login}` : (isZh ? '本地开发者' : 'Local Coder');
+  addRow('twoEnds', { left: 'CODER:', right: coderDisplay, size: 12, leftFill: '#77736a', rightFill: '#1c1b18', rightWeight: 'bold', gap: 20 });
   addRow('twoEnds', { left: 'DATE:', right: nowStr, size: 11, leftFill: '#77736a', rightFill: '#77736a', gap: 12 });
   addRow('divider', { style: 'dash', gap: 26 });
 
   // Big Rank Block
-  addRow('center', { text: isZh ? '[ 2026 年度总排位 ]' : '[ 2026 ANNUAL STANDING ]', size: 12, weight: 'bold', fill: '#0284c7', gap: 44 });
-  const rankStr = rankAll ? `NO. ${String(rankAll).padStart(2, '0')}` : 'TOP TIER';
-  addRow('center', { text: rankStr, size: 40, weight: '900', fill: '#c8321e', gap: 26 });
-  addRow('center', { text: isZh ? `>>> 击败了 ${beatVal}% 的 AI 程序员 <<<` : `>>> Beats ${beatVal}% of AI Coders <<<`, size: 13, weight: 'bold', fill: '#16a34a', gap: 20 });
-  const subStandingText = rank30d
-    ? (isZh ? `( 近 30 天第 ${rank30d} 名 · 共 ${totalUsers} 人 )` : `( Last 30 Days: #${rank30d} · ${totalUsers} people )`)
-    : (isZh ? `( 榜上共 ${totalUsers} 人 )` : `( Total ${totalUsers} people on board )`);
-  addRow('center', { text: subStandingText, size: 11, fill: '#77736a', gap: 16 });
+  if (rankAll) {
+    addRow('center', { text: isZh ? '[ 2026 年度总排位 ]' : '[ 2026 ANNUAL STANDING ]', size: 12, weight: 'bold', fill: '#0284c7', gap: 44 });
+    addRow('center', { text: `NO. ${String(rankAll).padStart(2, '0')}`, size: 40, weight: '900', fill: '#c8321e', gap: 26 });
+    if (beatVal !== null) {
+      addRow('center', { text: isZh ? `>>> 击败了 ${beatVal}% 的 AI 程序员 <<<` : `>>> Beats ${beatVal}% of AI Coders <<<`, size: 13, weight: 'bold', fill: '#16a34a', gap: 20 });
+    }
+    const subStandingText = rank30d && totalUsers
+      ? (isZh ? `( 近 30 天第 ${rank30d} 名 · 共 ${totalUsers} 人 )` : `( Last 30 Days: #${rank30d} · ${totalUsers} people )`)
+      : totalUsers
+        ? (isZh ? `( 榜上共 ${totalUsers} 人 )` : `( Total ${totalUsers} people on board )`)
+        : '';
+    if (subStandingText) {
+      addRow('center', { text: subStandingText, size: 11, fill: '#77736a', gap: 16 });
+    }
+  } else if (isSubmitted) {
+    addRow('center', { text: isZh ? '[ 2026 年度总排位 ]' : '[ 2026 ANNUAL STANDING ]', size: 12, weight: 'bold', fill: '#0284c7', gap: 38 });
+    addRow('center', { text: isZh ? '已上榜' : 'LISTED', size: 30, weight: '900', fill: '#c8321e', gap: 24 });
+    addRow('center', { text: isZh ? '数据已收录于碳排放榜' : 'Your stats are on the board', size: 12, weight: 'bold', fill: '#16a34a', gap: 18 });
+    if (totalUsers) {
+      addRow('center', { text: isZh ? `( 榜上共 ${totalUsers} 人 · 前往官网查看名次 )` : `( ${totalUsers} people on board · Check site for rank )`, size: 11, fill: '#77736a', gap: 16 });
+    }
+  } else {
+    const localPeriod = isZh
+      ? (registry?.timeFilter?.labelZh || '2026 年度')
+      : (registry?.timeFilter?.label || 'Year 2026');
+    addRow('center', { text: isZh ? `[ ${localPeriod}本地战报 ]` : `[ ${localPeriod.toUpperCase()} LOCAL SUMMARY ]`, size: 12, weight: 'bold', fill: '#0284c7', gap: 38 });
+    addRow('center', { text: isZh ? '尚未上榜' : 'UNRANKED', size: 28, weight: '900', fill: '#77736a', gap: 24 });
+    addRow('center', { text: isZh ? '运行 npx token-carbon --submit 解锁排位' : 'Run npx token-carbon --submit to unlock rank', size: 11, fill: '#77736a', gap: 18 });
+  }
   addRow('divider', { style: 'dash', gap: 22 });
 
   // Carbon Stats
@@ -197,7 +222,7 @@ export function renderRankingSvgReceipt(data) {
 
   // Verdict Stamp
   addRow('center', { text: `【 ${verdict.title} 】`, size: 16, weight: 'bold', fill: '#1c1b18', gap: 20 });
-  const commentLines = wrapReceiptComment(verdict.comment, isZh ? 60 : 48);
+  const commentLines = wrapReceiptComment(verdict.comment, isZh ? 60 : 54);
   for (let i = 0; i < commentLines.length; i++) {
     const isLast = i === commentLines.length - 1;
     addRow('center', { text: commentLines[i], size: 11, fill: '#555', gap: isLast ? 22 : 16 });

@@ -6,6 +6,15 @@ import { runVibeCarbon, renderAsciiReceipt, renderSvgReceipt, startWebPreview, g
 import { createPrompter, isInteractive, joinLeaderboard, logout } from '../src/leaderboard/flow.mjs';
 import { loadSession } from '../src/leaderboard/client.mjs';
 
+function getPackageVersion() {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    return pkg.version || '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+}
+
 function parseArgs(args) {
   const options = {
     all: false,
@@ -24,6 +33,7 @@ function parseArgs(args) {
     dryRun: false,
     logout: false,
     device: false,
+    version: false,
     help: false
   };
 
@@ -31,6 +41,8 @@ function parseArgs(args) {
     const arg = args[i];
     if (arg === '-h' || arg === '--help') {
       options.help = true;
+    } else if (arg === '-v' || arg === '--version') {
+      options.version = true;
     } else if (arg === '-a' || arg === '--all') {
       options.all = true;
     } else if (arg === '-d' || arg === '--days') {
@@ -114,16 +126,18 @@ token-carbon - 把 AI 编程工具的 token 用量折成电和碳，打成一张
 
 输出 (Output):
   (默认)                 在终端打印小票
-  -w, --web              在浏览器里看海报，可存 PNG / SVG
+  -w, --web              在浏览器里看海报，可存 PNG / SVG (仅监听 127.0.0.1)
+  -p, --port <端口>      --web 预览端口，默认 4321
   --export, --svg <路径> 导出 SVG
   --json                 输出 JSON
   -l, --lang <zh|en>     语言，默认跟随系统
   --no-color             不要颜色
+  -v, --version          显示版本号
   -h, --help             显示这段帮助
 
 排行榜 (Leaderboard，交互终端里打印完会问一句，回车就是同意):
   --submit               不问，直接上榜 (第一次要 GitHub 登录)
-  --no-submit            不问，也不上传
+  --no-submit            不问，也不上传 (完全本地，不发起网络请求)
   --dry-run              只看会上传什么，不发送
   --device               用验证码登录 (SSH、无图形界面时默认就是这个)
   --logout               退出登录，删掉本地会话 (榜上的数字不受影响)
@@ -139,6 +153,11 @@ token-carbon - 把 AI 编程工具的 token 用量折成电和碳，打成一张
 
 async function main() {
   const options = parseArgs(process.argv.slice(2));
+
+  if (options.version) {
+    console.log(getPackageVersion());
+    process.exit(0);
+  }
 
   if (options.help) {
     showHelp();
@@ -182,7 +201,7 @@ async function main() {
     // --submit / --dry-run: 用户已显式表态, 无需询问 (非交互环境下只允许已登录的会话)
     if (options.dryRun) {
       await joinLeaderboard(data, { dryRun: true });
-    } else if (options.submit) {
+    } else if (options.submit && !options.noSubmit) {
       if (!interactive && !loadSession()) {
         console.log(`\n${t.nonInteractive}`);
       } else {
@@ -212,7 +231,11 @@ async function main() {
     }
 
     if (wantWeb) {
-      await startWebPreview(data, { port: options.port, submission: lastSubmission });
+      await startWebPreview(data, {
+        port: options.port,
+        submission: lastSubmission,
+        offline: options.noSubmit
+      });
     }
   } catch (err) {
     console.error(`\n${getI18n(options.lang).t.cli.failed(err.message)}`);

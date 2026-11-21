@@ -2,7 +2,8 @@
   "name": "token-carbon",
   "main": "src/worker.mjs",
   "compatibility_date": "2026-10-11",
-  "workers_dev": true,
+  "workers_dev": false,
+  // 自建部署可参考 wrangler.example.jsonc 替换为自己的 D1/KV 资源 ID，并通过 `wrangler secret put` 写入 SESSION_SECRET / GITHUB_CLIENT_SECRET
   "routes": [
     {
       "pattern": "tokencarbon.si",

@@ -52,7 +52,10 @@ export default {
     dsh: 'DeepSeek Harness',
     devin: 'Devin',
     other: '其他',
-    turns: (n) => `${n} 轮`
+    turns: (n) => `${n} 轮`,
+    empty: '当前区间内未检测到本地用量',
+    emptyHint: '可试试 --all 查看全部历史；支持 Codex / Claude Code / OpenCode / Antigravity / Grok Build / DSH / Devin（暂不支持 Cursor / Copilot 等）。',
+    emptyHintAll: '仅读取 Codex / Claude Code / OpenCode / Antigravity / Grok Build / DSH / Devin 的本地日志（暂不支持 Cursor / Copilot 等）。'
   },
   verdicts: [
     {

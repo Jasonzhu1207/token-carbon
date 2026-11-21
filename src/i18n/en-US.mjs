@@ -52,7 +52,10 @@ export default {
     dsh: 'DeepSeek Harness',
     devin: 'Devin',
     other: 'Other',
-    turns: (n) => `${n} turns`
+    turns: (n) => `${n} turns`,
+    empty: 'No supported local usage found',
+    emptyHint: 'Try --all for full history. Reads Codex, Claude Code, OpenCode, Antigravity, Grok Build, DSH, Devin (not Cursor/Copilot).',
+    emptyHintAll: 'Reads local logs from Codex, Claude Code, OpenCode, Antigravity, Grok Build, DSH, and Devin (not Cursor/Copilot).'
   },
   verdicts: [
     {

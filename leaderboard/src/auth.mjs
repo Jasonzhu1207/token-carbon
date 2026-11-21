@@ -1,9 +1,9 @@
 /**
- * 网页授权登录 (Authorization Code) 的无状态辅助函数。
+ * 网页授权登录 (Authorization Code + PKCE) 的无状态辅助函数。
  *
- * 链路: CLI 在 127.0.0.1 开临时端口 -> /api/auth/start 带上 {port, PKCE challenge} 签成 state
- * -> GitHub 授权 -> /api/auth/callback 换取身份后签发 2 分钟的一次性票据, 跳回本机端口
- * -> CLI 带 PKCE verifier 到 /api/auth/redeem 换取长期会话。
+ * 链路: CLI 在 127.0.0.1 开临时端口 (或网页端使用 source=web) -> /api/auth/start 带上 PKCE challenge 签成 state
+ * -> GitHub 授权 -> /api/auth/callback 换取身份后签发 2 分钟的一次性票据, 跳回本机端口或网页 URL fragment
+ * -> 客户端带 PKCE verifier 到 /api/auth/redeem 换取长期会话。
  * 长期会话从不经过浏览器地址栏; 票据即使被截获, 没有 verifier 也换不到会话。
  */
 import { signSession, verifyToken } from './session.mjs';
@@ -27,9 +27,14 @@ export async function pkceChallenge(verifier) {
   return toB64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
 }
 
-/** 只允许回跳到本机的非特权端口。 */
+/** 只允许回跳到本机的非特权端口，或带 PKCE challenge 的网页登录。 */
 export function parseStartParams(params) {
-  if (params.get('source') === 'web') return { source: 'web' };
+  if (params.get('source') === 'web') {
+    const challenge = params.get('challenge') || '';
+    if (!challenge) return { source: 'web' };
+    if (!B64U_43.test(challenge)) return null;
+    return { source: 'web', challenge };
+  }
   const port = Number(params.get('port'));
   const challenge = params.get('challenge') || '';
   if (!Number.isInteger(port) || port < 1024 || port > 65535) return null;
@@ -39,7 +44,10 @@ export function parseStartParams(params) {
 
 export function signState(params, secret, nowSec) {
   if (params.source === 'web') {
-    return signSession({ typ: 'web_state', exp: nowSec + STATE_TTL_SEC }, keyFor(secret, 'state'));
+    const payload = { typ: 'web_state', exp: nowSec + STATE_TTL_SEC };
+    if (params.challenge) payload.chal = params.challenge;
+    if (params.origin) payload.ori = params.origin;
+    return signSession(payload, keyFor(secret, 'state'));
   }
   return signSession({ typ: 'state', port: params.port, chal: params.challenge, exp: nowSec + STATE_TTL_SEC }, keyFor(secret, 'state'));
 }
@@ -47,7 +55,12 @@ export function signState(params, secret, nowSec) {
 export async function readState(token, secret, nowSec) {
   const p = await verifyToken(token, keyFor(secret, 'state'), nowSec);
   if (!p) return null;
-  if (p.typ === 'web_state') return { source: 'web' };
+  if (p.typ === 'web_state') {
+    const out = { source: 'web' };
+    if (typeof p.chal === 'string') out.challenge = p.chal;
+    if (typeof p.ori === 'string') out.origin = p.ori;
+    return out;
+  }
   if (p.typ !== 'state' || !Number.isInteger(p.port) || typeof p.chal !== 'string') return null;
   return { port: p.port, challenge: p.chal };
 }

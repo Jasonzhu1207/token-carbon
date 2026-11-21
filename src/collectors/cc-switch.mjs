@@ -1,5 +1,4 @@
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import { BaseCollector } from './base.mjs';
 
 // 这几个工具的 input_tokens 本身已含缓存命中 (与 cc-switch 的 CACHE_INCLUSIVE_APP_TYPES 一致)
@@ -47,6 +46,13 @@ export class CcSwitchCollector extends BaseCollector {
 
     if (!this.exists(this.dbPath)) {
       return emptyResult;
+    }
+
+    let DatabaseSync;
+    try {
+      ({ DatabaseSync } = await import('node:sqlite'));
+    } catch {
+      return { ...emptyResult, error: 'node:sqlite requires Node 22.13+' };
     }
 
     let db;

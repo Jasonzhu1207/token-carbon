@@ -5,6 +5,11 @@
 
 import { CONSTANTS } from '../engine/physics.mjs';
 
+export function formatLocalDateTime(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
 // 计算字符串在终端中的视觉列宽 (CJK字符计为 2，半角字符计为 1，忽略 ANSI 色彩序列)
 export function visualWidth(str) {
   if (!str) return 0;
@@ -146,7 +151,7 @@ export function renderAsciiReceipt(data, options = {}) {
   lines.push('');
 
   // 基础元信息
-  const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+  const nowStr = formatLocalDateTime();
   const orderId = `VC-${Math.abs(physics.tokens.total).toString(16).toUpperCase().padStart(8, '0')}`;
   const periodLabel = lang === 'zh' ? registry.timeFilter.labelZh : registry.timeFilter.label;
 
@@ -212,11 +217,20 @@ export function renderAsciiReceipt(data, options = {}) {
 
   // 工具排碳贡献
   lines.push(bold + padCenter(t.appBreakdown.sectionTitle, W) + reset);
+  let shownApps = 0;
   for (const [appKey, stat] of Object.entries(registry.byApp)) {
     if (stat.total > 0) {
+      shownApps++;
       const appName = t.appBreakdown[appKey] || appKey;
       const share = ((stat.total / Math.max(1, physics.tokens.total)) * 100).toFixed(1);
       lines.push(padTwoEnds(`${appName} (${t.appBreakdown.turns(stat.turns)})`, `${fmtTok(stat.total)} (${share}%)`, W));
+    }
+  }
+  if (shownApps === 0) {
+    lines.push(dim + padCenter(t.appBreakdown.empty, W) + reset);
+    const hint = registry.timeFilter?.isAll ? t.appBreakdown.emptyHintAll : t.appBreakdown.emptyHint;
+    if (hint) {
+      for (const l of wrapText(hint, W - 4)) lines.push(dim + '  ' + l + reset);
     }
   }
   lines.push('');

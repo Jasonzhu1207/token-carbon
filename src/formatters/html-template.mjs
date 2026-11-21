@@ -3,31 +3,62 @@ import { renderAsciiReceipt } from './ascii-receipt.mjs';
 import { renderRankingSvgReceipt } from './ranking-receipt.mjs';
 import { FAVICON_DATA_URI, LOGO_DATA_URI } from './logo-assets.mjs';
 
+function escapeHtml(unsafe) {
+  if (unsafe === undefined || unsafe === null) return '';
+  return String(unsafe)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeJsonForScript(val) {
+  return JSON.stringify(val)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026');
+}
+
 /**
  * 生成双栏工作台 Web 视图 HTML (左侧小票，右侧排名情况与战报卡)
- * @param {Object} data - 包含 registry, physics, equivalents, i18n, submission, session
+ * @param {Object} data - 包含 registry, physics, equivalents, i18n, submission, session, offline
  * @returns {string} HTML 字符串
  */
 export function renderHtmlTemplate(data) {
   const { i18n, physics, equivalents, registry } = data;
   const { t, lang } = i18n;
   const isZh = lang === 'zh';
+  const offline = Boolean(data.offline);
 
   const svg = renderSvgReceipt(data);
   const rankingSvg = renderRankingSvgReceipt(data);
   const ascii = renderAsciiReceipt(data, { noColor: true });
 
   const sub = data.submission || {};
-  const session = data.session || sub.session || null;
+  const session = offline ? null : (data.session || sub.session || null);
   const login = sub.login || session?.login || null;
-  const githubId = sub.id || session?.id || null;
+  const rawGithubId = sub.id ?? session?.id ?? null;
+  const githubId = Number.isFinite(Number(rawGithubId)) && Number(rawGithubId) > 0 ? Number(rawGithubId) : null;
 
   const rank = sub.rank || {};
   const beat = sub.beat || {};
-  const totalUsers = sub.totalUsers || null;
+  const totalUsers = Number.isFinite(sub.totalUsers) && sub.totalUsers > 0 ? sub.totalUsers : null;
   const rankAll = rank.all ?? null;
   const rank30d = rank.d30 ?? null;
+  const isSubmitted = Boolean(rankAll || sub.ok || totalUsers);
   const beatVal = beat.all ?? (rankAll && totalUsers ? Number(Math.max(0, Math.min(100, ((totalUsers - rankAll) / totalUsers) * 100)).toFixed(1)) : null);
+  const avatarSrc = (isSubmitted && !offline && githubId)
+    ? `https://avatars.githubusercontent.com/u/${githubId}?s=64`
+    : LOGO_DATA_URI;
+
+  const rankSubtext = [
+    rank30d ? (isZh ? `近 30 天排位: 第 ${rank30d} 名` : `Last 30 Days: #${rank30d}`) : '',
+    totalUsers ? (isZh ? `榜上共 ${totalUsers} 人` : `Total ${totalUsers} people`) : ''
+  ].filter(Boolean).join(' · ');
+  const periodSubtitle = isSubmitted
+    ? (isZh ? '2026 年度统计' : 'Year 2026 Season')
+    : (isZh ? (registry?.timeFilter?.labelZh || '2026 年度') : (registry?.timeFilter?.label || 'Year 2026'));
 
   const totalTokens = physics?.tokens?.total || 0;
   const verdicts = t.verdicts || [];
@@ -218,6 +249,9 @@ export function renderHtmlTemplate(data) {
       border-radius: 2px;
       letter-spacing: 0.05em;
     }
+    .tag-local {
+      background: var(--dim);
+    }
 
     /* 核心排位大字 */
     .rank-hero {
@@ -366,13 +400,13 @@ export function renderHtmlTemplate(data) {
       <div class="slip">
         <div class="panel-head">
           <div class="user-badge">
-            <img src="${githubId ? `https://avatars.githubusercontent.com/u/${githubId}?s=64` : LOGO_DATA_URI}" alt="avatar" class="user-avatar" id="userAvatar">
+            <img src="${avatarSrc}" alt="avatar" class="user-avatar" id="userAvatar">
             <div>
-              <div class="user-handle">${login ? `@${login}` : (isZh ? '本地开发者' : 'Local Developer')}</div>
-              <div style="font-size:11px; color:var(--dim);">${isZh ? '2026 年度统计' : 'Year 2026 Season'}</div>
+              <div class="user-handle">${login ? `@${escapeHtml(login)}` : (isZh ? '本地开发者' : 'Local Developer')}</div>
+              <div style="font-size:11px; color:var(--dim);">${escapeHtml(periodSubtitle)}</div>
             </div>
           </div>
-          <span class="tag-listed">${login ? (isZh ? '已上榜' : 'LISTED') : (isZh ? '本地预览' : 'LOCAL')}</span>
+          <span class="tag-listed${isSubmitted ? '' : ' tag-local'}">${isSubmitted ? (isZh ? '已上榜' : 'LISTED') : (isZh ? '本地预览' : 'LOCAL')}</span>
         </div>
 
         ${rankAll ? `
@@ -380,7 +414,13 @@ export function renderHtmlTemplate(data) {
           <div class="rank-hero-label">${isZh ? '2026 年度当前总排位' : '2026 ANNUAL STANDING'}</div>
           <div class="rank-hero-num">NO. ${String(rankAll).padStart(2, '0')}</div>
           ${beatVal !== null ? `<div class="rank-beat">${isZh ? `⚡ 击败了 ${beatVal}% 的 AI 程序员` : `⚡ Beats ${beatVal}% of AI Coders`}</div>` : ''}
-          <div class="rank-subtext">${rank30d ? (isZh ? `近 30 天排位: 第 ${rank30d} 名` : `Last 30 Days: #${rank30d}`) : ''} ${totalUsers ? (isZh ? `· 榜上共 ${totalUsers} 人` : `· Total ${totalUsers} people`) : ''}</div>
+          ${rankSubtext ? `<div class="rank-subtext">${escapeHtml(rankSubtext)}</div>` : ''}
+        </div>
+        ` : isSubmitted ? `
+        <div class="rank-hero">
+          <div class="rank-hero-label">${isZh ? '2026 年度排位状态' : '2026 STANDING'}</div>
+          <div class="rank-hero-num" style="font-size:26px; padding:8px 0;">${isZh ? '已上榜' : 'LISTED'}</div>
+          <div class="rank-subtext">${totalUsers ? (isZh ? `榜上共 ${totalUsers} 人，前往官网查看最新排位` : `${totalUsers} people on board — check the site for your rank`) : ''}</div>
         </div>
         ` : `
         <div class="rank-hero">
@@ -391,8 +431,8 @@ export function renderHtmlTemplate(data) {
         `}
 
         <div class="stamp-box">
-          <div class="stamp-title">【 ${verdict.title} 】</div>
-          <div class="stamp-comment">"${verdict.comment}"</div>
+          <div class="stamp-title">【 ${escapeHtml(verdict.title)} 】</div>
+          <div class="stamp-comment">"${escapeHtml(verdict.comment)}"</div>
         </div>
 
         <!-- 同风格排名榜单小票 -->
@@ -418,18 +458,25 @@ export function renderHtmlTemplate(data) {
             <a href="https://tokencarbon.si" target="_blank" rel="noopener noreferrer">${isZh ? '查看完整榜单 →' : 'View Full Board →'}</a>
           </div>
           <ol class="board-list" id="boardList">
-            <li class="board-item" style="color:var(--dim);">${isZh ? '加载天梯数据中…' : 'Loading board data…'}</li>
+            ${offline
+              ? `<li class="board-item" style="color:var(--dim); grid-template-columns:1fr;">${isZh ? '纯本地模式（--no-submit），未发起任何网络请求' : 'Offline mode (--no-submit) — no network requests made'}</li>`
+              : isSubmitted
+                ? `<li class="board-item" style="color:var(--dim); grid-template-columns:1fr;">${isZh ? '加载天梯数据中…' : 'Loading board data…'}</li>`
+                : `<li class="board-item" style="color:var(--dim); grid-template-columns:1fr auto;"><span>${isZh ? '默认纯本地展示，不主动联网' : 'Local-only by default (no auto network fetch)'}</span><button type="button" class="btn btn-sm" id="btnLoadBoard">${isZh ? '加载 TOP 10' : 'Load Top 10'}</button></li>`
+            }
           </ol>
         </div>
       </div>
     </div>
   </main>
 
-  <p class="page-footer">${w.note}</p>
+  <p class="page-footer">${escapeHtml(w.note)}</p>
 
   <script>
-    const asciiText = ${JSON.stringify(ascii)};
-    const myLogin = ${JSON.stringify(login)};
+    const asciiText = ${safeJsonForScript(ascii)};
+    const myLogin = ${safeJsonForScript(login)};
+    const isOffline = ${safeJsonForScript(offline)};
+    const autoLoadBoard = ${safeJsonForScript(isSubmitted && !offline)};
 
     // Rasterize any SVG container to a hi-dpi PNG blob
     function renderSvgToPngBlob(containerSelector) {
@@ -539,32 +586,66 @@ export function renderHtmlTemplate(data) {
       window.location.href = u.toString();
     });
 
-    // 4. Fetch Global Top 10 Snapshot from local proxy /api/top
-    async function loadBoardPreview() {
+    // 4. Fetch Global Top 10 Snapshot from local proxy /api/top (safe DOM construction, opt-in unless submitted)
+    function setBoardNote(msg) {
       const listEl = document.getElementById('boardList');
+      const li = document.createElement('li');
+      li.className = 'board-item';
+      li.style.color = 'var(--dim)';
+      li.style.gridTemplateColumns = '1fr';
+      li.textContent = msg;
+      listEl.replaceChildren(li);
+    }
+
+    async function loadBoardPreview() {
+      if (isOffline) return;
+      const listEl = document.getElementById('boardList');
+      setBoardNote(${safeJsonForScript(isZh ? '加载天梯数据中…' : 'Loading board data…')});
       try {
         const res = await fetch('/api/top');
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
+        if (data.offline) {
+          setBoardNote(${safeJsonForScript(isZh ? '纯本地模式（--no-submit），未发起任何网络请求' : 'Offline mode (--no-submit) — no network requests made')});
+          return;
+        }
         const topList = (data.boards && data.boards.all) ? data.boards.all.slice(0, 10) : [];
         if (!topList.length) {
-          listEl.innerHTML = '<li class="board-item" style="color:var(--dim);">${isZh ? '暂无上榜用户' : 'No records yet'}</li>';
+          setBoardNote(${safeJsonForScript(isZh ? '暂无上榜用户' : 'No records yet')});
           return;
         }
 
-        listEl.innerHTML = topList.map(u => {
-          const isMe = myLogin && (u.login?.toLowerCase() === myLogin.toLowerCase());
-          return \`<li class="board-item \${isMe ? 'is-me' : ''}">
-            <span class="board-rk">#\${u.rank}</span>
-            <span class="board-who">\${isMe ? '👉 ' : ''}@\${u.login} \${isMe ? '${isZh ? '(我)' : '(YOU)'}' : ''}</span>
-            <span class="board-val">\${Number(u.kwh).toFixed(2)} kWh</span>
-          </li>\`;
-        }).join('');
+        const items = topList.map(u => {
+          const isMe = myLogin && (String(u.login || '').toLowerCase() === myLogin.toLowerCase());
+          const li = document.createElement('li');
+          li.className = 'board-item' + (isMe ? ' is-me' : '');
+
+          const rk = document.createElement('span');
+          rk.className = 'board-rk';
+          rk.textContent = '#' + u.rank;
+
+          const who = document.createElement('span');
+          who.className = 'board-who';
+          who.textContent = (isMe ? '👉 ' : '') + '@' + (u.login || '') + (isMe ? ${safeJsonForScript(isZh ? ' (我)' : ' (YOU)')} : '');
+
+          const val = document.createElement('span');
+          val.className = 'board-val';
+          val.textContent = Number(u.kwh).toFixed(2) + ' kWh';
+
+          li.append(rk, who, val);
+          return li;
+        });
+        listEl.replaceChildren(...items);
       } catch (err) {
-        listEl.innerHTML = '<li class="board-item" style="color:var(--dim);">${isZh ? '榜单数据未连上，访问线上官网查看' : 'Could not load board preview'}</li>';
+        setBoardNote(${safeJsonForScript(isZh ? '榜单数据未连上，访问线上官网查看' : 'Could not load board preview')});
       }
     }
-    loadBoardPreview();
+
+    if (autoLoadBoard) {
+      loadBoardPreview();
+    } else {
+      document.getElementById('btnLoadBoard')?.addEventListener('click', () => loadBoardPreview());
+    }
   </script>
 </body>
 </html>`;

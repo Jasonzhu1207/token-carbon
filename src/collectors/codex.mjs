@@ -62,6 +62,10 @@ export class CodexCollector extends BaseCollector {
     const cacheKey = `${filePath}:${stat.mtimeMs}:${stat.size}`;
     if (this.cache.has(cacheKey)) return this.cache.get(cacheKey);
 
+    if (filePath.endsWith('.zst') && typeof zlib.createZstdDecompress !== 'function') {
+      return null;
+    }
+
     let stream;
     try {
       stream = fs.createReadStream(filePath);
