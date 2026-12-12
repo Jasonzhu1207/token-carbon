@@ -88,11 +88,11 @@ export class AntigravityCollector extends BaseCollector {
       const convDir = path.join(bDir, 'conversations');
       if (!this.exists(convDir)) continue;
       try {
-        const files = fs.readdirSync(convDir).filter(f => f.endsWith('.db'));
+        const files = fs.readdirSync(convDir, { withFileTypes: true }).filter(f => f.isFile() && f.name.endsWith('.db')).map(f => f.name);
         for (const f of files) {
           dbFiles.push({ convDir, fileName: f, dbPath: path.join(convDir, f) });
         }
-      } catch {}
+      } catch { this.readError = true; }
     }
 
     if (dbFiles.length === 0) {

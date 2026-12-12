@@ -13,6 +13,7 @@ export class BaseCollector {
   constructor(name) {
     this.name = name;
     this.home = os.homedir();
+    this.readError = false;
   }
 
   /**
@@ -22,8 +23,10 @@ export class BaseCollector {
    */
   exists(targetPath) {
     try {
-      return fs.existsSync(targetPath);
-    } catch {
+      fs.statSync(targetPath);
+      return true;
+    } catch (err) {
+      if (err.code !== 'ENOENT' && err.code !== 'ENOTDIR') this.readError = true;
       return false;
     }
   }
@@ -59,12 +62,12 @@ export class BaseCollector {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) {
           results.push(...this.findFilesSafe(full, ext, maxDepth, depth + 1));
-        } else if (!ext || entry.name.endsWith(ext)) {
+        } else if (entry.isFile() && (!ext || entry.name.endsWith(ext))) {
           results.push(full);
         }
       }
     } catch {
-      // 忽略权限或读取错误
+      this.readError = true;
     }
     return results;
   }

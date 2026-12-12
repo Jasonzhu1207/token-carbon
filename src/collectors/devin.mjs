@@ -121,7 +121,7 @@ export class DevinCollector extends BaseCollector {
     try {
       ({ DatabaseSync } = await import('node:sqlite'));
     } catch {
-      return { ...emptyResult, error: 'node:sqlite requires Node 22.13+' };
+      return { ...emptyResult, exists: true, error: 'node:sqlite requires Node 22.15+' };
     }
 
     let db;
@@ -134,7 +134,7 @@ export class DevinCollector extends BaseCollector {
       );
       if (!tables.has('message_nodes') || !tables.has('sessions')) {
         db.close();
-        return emptyResult;
+        return { ...emptyResult, exists: true, error: 'unsupported_schema' };
       }
 
       // 自适应检测字段名，防止小版本字段重命名
@@ -275,8 +275,8 @@ export class DevinCollector extends BaseCollector {
         try { db.close(); } catch {}
       }
       return {
-        ...emptyResult,
-        error: err.message
+        ...emptyResult, exists: true,
+        error: 'read_error'
       };
     }
   }

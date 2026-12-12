@@ -98,3 +98,31 @@ test('SQLite cursors retain their native statement across GC on Node 22.15', () 
   `;
   execFileSync(process.execPath, ['--expose-gc', '--input-type=module', '-e', test], { stdio:'pipe' });
 });
+
+test('DSH handles fields in any order and UTF-8 split across frames, with unreadable sources identified', async t => {
+  const { customPaths } = fixture(t);
+  const folder = path.join(customPaths.dsh, 'sessions', 'project', 'session');
+  fs.mkdirSync(folder, { recursive: true });
+  const message = Buffer.from(JSON.stringify({
+    time: '2026-05-06T00:00:00Z', extra: 'x'.repeat(100), type: 'assistant/message',
+    data: { message: { id: 'row', source: { model: '示例' } }, usage: { inputTokens: 12, outputTokens: 3 } }
+  }));
+  const cut = message.indexOf('示') + 1;
+  const noise = JSON.stringify({ text: 'x'.repeat(450000) }) + '\n';
+  const frames = [Buffer.from(noise), message.subarray(0, cut), message.subarray(cut)];
+  const file = path.join(folder, 'session.jsonl.zstd');
+  fs.writeFileSync(file, Buffer.concat(frames.map(f => zlib.zstdCompressSync(f))));
+  fs.writeFileSync(customPaths.opencode, 'not a valid database');
+  const result = await runVibeCarbon({ customPaths, all:true });
+  assert.equal(result.registry.modelStats['示例'], 15);
+  assert.equal(result.registry.tokens.total, 15);
+  assert.equal(result.registry.collectors.opencode.exists, true);
+  assert.equal(result.registry.collectors.opencode.warning, 'read_error');
+  assert.equal(result.registry.collectors.dsh.warning, undefined);
+  fs.writeFileSync(file, 'not a zstandard file');
+  const failed = await runVibeCarbon({ customPaths, all:true });
+  assert.equal(failed.registry.collectors.dsh.warning, 'read_error');
+  assert.equal(failed.registry.collectors.grok.warning, undefined);
+  assert.equal(failed.registry.collectors.grok.exists, false);
+  assert.ok(!JSON.stringify(failed.registry).includes(folder));
+});

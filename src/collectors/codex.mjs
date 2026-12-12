@@ -25,7 +25,7 @@ export class CodexCollector extends BaseCollector {
    * @returns {string|null}
    */
   extractSessionId(filePath) {
-    const match = filePath.match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
+    const match = path.basename(filePath).match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
     return match ? match[1].toLowerCase() : null;
   }
 
@@ -42,9 +42,9 @@ export class CodexCollector extends BaseCollector {
         for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
           const full = path.join(d, entry.name);
           if (entry.isDirectory()) walk(full);
-          else if (/^rollout-.*\.jsonl(\.zst)?$/.test(entry.name)) files.push(full);
+          else if (entry.isFile() && /^rollout-.*\.jsonl(\.zst)?$/.test(entry.name)) files.push(full);
         }
-      } catch {}
+      } catch { this.readError = true; }
     };
     walk(dir);
     return files;

@@ -56,6 +56,7 @@ export class ClaudeCollector extends BaseCollector {
       try {
         stream = fs.createReadStream(filePath, { encoding: 'utf8' });
       } catch {
+        unreadable++;
         continue;
       }
 

@@ -18,7 +18,7 @@ test('Devin - Non-existent path returns exists: false gracefully without throwin
   assert.equal(res.tokens.total, 0);
 });
 
-test('Devin - Missing required tables in SQLite returns exists: false without error', async () => {
+test('Devin - an existing SQLite file with missing tables reports an unsupported schema', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'devin-empty-'));
   const dbPath = path.join(tmpDir, 'sessions.db');
   const db = new DatabaseSync(dbPath);
@@ -28,7 +28,8 @@ test('Devin - Missing required tables in SQLite returns exists: false without er
   try {
     const collector = new DevinCollector(dbPath);
     const res = await collector.collect(all);
-    assert.equal(res.exists, false);
+    assert.equal(res.exists, true);
+    assert.equal(res.error, 'unsupported_schema');
     assert.equal(res.records.length, 0);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });

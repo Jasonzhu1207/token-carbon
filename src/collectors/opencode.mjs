@@ -29,7 +29,7 @@ export class OpenCodeCollector extends BaseCollector {
     try {
       ({ DatabaseSync } = await import('node:sqlite'));
     } catch {
-      return { ...emptyResult, error: 'node:sqlite requires Node 22.13+' };
+      return { ...emptyResult, exists: true, error: 'node:sqlite requires Node 22.15+' };
     }
 
     let db;
@@ -38,7 +38,7 @@ export class OpenCodeCollector extends BaseCollector {
       const hasTable = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='message'").get();
       if (!hasTable) {
         db.close();
-        return emptyResult;
+        return { ...emptyResult, exists: true, error: 'unsupported_schema' };
       }
 
       const { clause, params } = timeFilter.getSqlMsFilter('time_created');
@@ -106,8 +106,8 @@ export class OpenCodeCollector extends BaseCollector {
         try { db.close(); } catch {}
       }
       return {
-        ...emptyResult,
-        error: err.message
+        ...emptyResult, exists: true,
+        error: 'read_error'
       };
     }
   }

@@ -32,6 +32,7 @@ export class GrokCollector extends BaseCollector {
     try {
       stream = fs.createReadStream(filePath, { encoding: 'utf8' });
     } catch {
+      this.readError = true;
       return records;
     }
     const rl = readline.createInterface({ input: stream, crlfDelay: Infinity });
@@ -99,7 +100,7 @@ export class GrokCollector extends BaseCollector {
         });
       }
     } catch {
-      // 读取中断时保留已解析的部分
+      this.readError = true;
     } finally {
       rl.close();
       stream.destroy();
@@ -132,6 +133,7 @@ export class GrokCollector extends BaseCollector {
         try {
           if (fs.statSync(file).mtimeMs < timeFilter.since.getTime()) continue;
         } catch {
+          this.readError = true;
           continue;
         }
       }

@@ -31,7 +31,7 @@ function createSummary(timeFilter) {
   function add(source, { records, error, exists }) {
     const info = result.collectors[source] = { exists, count: 0 };
     // Raw DB errors can contain local paths. Surface the source, never the raw error.
-    if (error) info.warning = 'read_error';
+    if (error) info.warning = error === 'unsupported_schema' ? error : 'read_error';
     for (const record of records) {
       if (!timeFilter.includes(record.timestamp)) continue;
       const { input, output, cacheRead = 0, cacheWrite = 0 } = record.tokens;
@@ -93,7 +93,9 @@ export class CollectorRegistry {
     await Promise.all(AGENT_KEYS.map(async key => {
       let data;
       try {
+        this[key].readError = false;
         data = await this[key].collect(range);
+        if (this[key].readError) data = { ...data, error: 'read_error' };
       } catch {
         data = { exists: true, records: [], error: 'read_error' };
       }

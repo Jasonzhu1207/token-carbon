@@ -1,6 +1,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
+import { StringDecoder } from 'node:string_decoder';
 import { BaseCollector } from './base.mjs';
 
 const ZSTD_MAGIC = 0xfd2fb528;
@@ -57,30 +58,56 @@ export class DshCollector extends BaseCollector {
     this.baseDir = customBaseDir || process.env.DSH_HOME || path.join(this.home, '.dsh');
   }
 
-  /** 读出会话日志的明文; 解压不了 (老版本 Node 没有 zstd) 时返回 null */
-  readLog(filePath) {
-    let buf;
-    try {
-      buf = fs.readFileSync(filePath);
-    } catch {
-      return null;
+  // DSH appends independent frames. Keep the incomplete tail for the next
+  // chunk, and decode UTF-8 across frame boundaries rather than per frame.
+  async *chunks(file) {
+    const input = fs.createReadStream(file, { highWaterMark: 256 * 1024 });
+    if (!file.endsWith('.zstd')) {
+      yield* input;
+      return;
     }
-    if (!filePath.endsWith('.zstd')) return buf.toString('utf8');
-    if (typeof zlib.zstdDecompressSync !== 'function') return null;
-    let text = '';
-    for (const frame of splitZstdFrames(buf)) {
-      try {
-        text += zlib.zstdDecompressSync(frame).toString('utf8');
-      } catch {
-        // 损坏的帧跳过, 其余照读
+    let pending = Buffer.alloc(0);
+    let found = false;
+    for await (const chunk of input) {
+      const data = pending.length ? Buffer.concat([pending, chunk]) : chunk;
+      let used = 0;
+      for (const frame of splitZstdFrames(data)) {
+        found = true;
+        used += frame.length;
+        try {
+          yield zlib.zstdDecompressSync(frame);
+        } catch {
+          this.readError = true;
+        }
+      }
+      pending = data.subarray(used);
+      if (pending.length >= 4 && pending.readUInt32LE(0) !== ZSTD_MAGIC) {
+        this.readError = true;
+        break;
       }
     }
-    return text;
+    if (!found && pending.length > 0) this.readError = true;
   }
 
-  /**
-   * @param {import('./time-filter.mjs').TimeFilter} timeFilter
-   */
+  async *lines(file) {
+    const decoder = new StringDecoder('utf8');
+    let tail = '';
+    try {
+      for await (const chunk of this.chunks(file)) {
+        const data = tail + decoder.write(chunk);
+        let start = 0;
+        for (let end; (end = data.indexOf('\n', start)) !== -1; start = end + 1) {
+          yield data.slice(start, end);
+        }
+        tail = data.slice(start);
+      }
+      tail += decoder.end();
+      if (tail) yield tail;
+    } catch {
+      this.readError = true;
+    }
+  }
+
   async collect(timeFilter) {
     const tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 };
     const sessionsDir = path.join(this.baseDir, 'sessions');
@@ -91,26 +118,20 @@ export class DshCollector extends BaseCollector {
     const files = this.findFilesSafe(sessionsDir, '', 4).filter((f) => /^session\.jsonl(\.zstd)?$/.test(path.basename(f)));
     const records = [];
     const seen = new Set();
-    let unreadable = 0;
 
     for (const file of files) {
       if (timeFilter.since) {
         try {
           if (fs.statSync(file).mtimeMs < timeFilter.since.getTime()) continue;
         } catch {
+          this.readError = true;
           continue;
         }
       }
-      const text = this.readLog(file);
-      if (text === null) {
-        unreadable++;
-        continue;
-      }
       const sessionId = path.basename(path.dirname(file));
 
-      for (const line of text.split('\n')) {
-        // 用户消息一行能有好几 MB, 先看行首再决定要不要 JSON.parse
-        if (!line.slice(0, 48).includes('"assistant/message"')) continue;
+      for await (const line of this.lines(file)) {
+        if (!line.includes('"assistant/message"')) continue;
         let rec;
         try {
           rec = JSON.parse(line);
@@ -150,7 +171,7 @@ export class DshCollector extends BaseCollector {
     }
 
     const result = { name: 'dsh', exists: true, fileCount: files.length, records, tokens };
-    if (unreadable) result.error = `${unreadable} compressed session logs need Node 22.15+ to read`;
+    if (this.readError) result.error = 'read_error';
     return result;
   }
 }
