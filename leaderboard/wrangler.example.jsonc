@@ -32,6 +32,15 @@
       "id": "YOUR_KV_NAMESPACE_ID"
     }
   ],
-  "triggers": { "crons": ["*/10 * * * *"] },
-  "observability": { "enabled": true, "head_sampling_rate": 0.1 }
+  "ratelimits": [
+    { "name": "AUTH_LIMIT", "namespace_id": "63121", "simple": { "limit": 60, "period": 60 } },
+    { "name": "ACCOUNT_LIMIT", "namespace_id": "63122", "simple": { "limit": 20, "period": 60 } }
+  ],
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": { "enabled": true, "head_sampling_rate": 0.1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.01 }
+  }
 }

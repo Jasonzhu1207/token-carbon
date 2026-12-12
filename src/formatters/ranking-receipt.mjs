@@ -7,16 +7,17 @@ import { calculateEquivalents } from '../engine/equivalents.mjs';
 export function rankingData(data) {
   const sub = data.submission || data.rankInfo;
   if (!sub) return data;
-  if (Number.isFinite(sub.tokens?.all) && Number.isFinite(sub.kwh?.all)) {
-    const kwh = sub.kwh.all;
+  const board = data.board === '30d' ? 'd30' : 'all';
+  if (Number.isFinite(sub.tokens?.[board]) && Number.isFinite(sub.kwh?.[board])) {
+    const kwh = sub.kwh[board];
     const grams = kwh * CONSTANTS.CARBON_INTENSITY_G_PER_KWH;
     const physics = {
-      tokens: { total: sub.tokens.all }, energy: { facilityKwh: kwh },
+      tokens: { total: sub.tokens[board] }, energy: { facilityKwh: kwh },
       carbon: { grams, kg: grams / 1000 }, savings: { kwh: 0, carbonKg: 0 }
     };
-    const byApp = Object.fromEntries(Object.entries(sub.agents?.all || {}).map(([key, v]) =>
+    const byApp = Object.fromEntries(Object.entries(sub.agents?.[board] || {}).map(([key, v]) =>
       [key, { total: v[0] ?? v.tokens, turns: v[1] ?? v.turns }]));
-    const registry = { byApp, stats: { totalTurns: sub.turns?.all } };
+    const registry = { byApp, stats: { totalTurns: sub.turns?.[board] } };
     return { ...data, physics, registry, equivalents: calculateEquivalents(physics) };
   }
   const registry = data.windows?.annual;
@@ -103,12 +104,17 @@ export function renderRankingSvgReceipt(data) {
   const rank = sub.rank || {};
   const beat = sub.beat || {};
   const login = sub.login || (sub.session && sub.session.login) || (data.session && data.session.login) || null;
-  const totalUsers = Number.isFinite(sub.totalUsers) && sub.totalUsers > 0 ? sub.totalUsers : null;
-
-  const rankAll = rank.all ?? sub.rankAll ?? null;
-  const rank30d = rank.d30 ?? sub.rank30d ?? null;
-  const isSubmitted = Boolean(rankAll || sub.ok || totalUsers);
-  const beatVal = beat.all ?? sub.beatVal ?? null;
+  const recent = data.board === '30d';
+  const board = recent ? 'd30' : 'all';
+  const total = sub.totals?.[board] ?? (recent ? null : sub.totalUsers);
+  const totalUsers = Number.isFinite(total) && total > 0 ? total : null;
+  const position = rank[board] ?? (recent ? sub.rank30d : sub.rankAll) ?? null;
+  const rank30d = recent ? null : (rank.d30 ?? sub.rank30d ?? null);
+  const isSubmitted = Boolean(position || sub.ok || totalUsers);
+  const beatVal = beat[board] ?? (recent ? null : sub.beatVal) ?? null;
+  const standingTitle = recent
+    ? (isZh ? '[ 提交前 30 天排位 ]' : '[ 30 DAYS AT SUBMISSION ]')
+    : (isZh ? `[ ${season} 年度总排位 ]` : `[ ${season} ANNUAL STANDING ]`);
 
   // Verdict
   const totalTokens = physics?.tokens?.total || 0;
@@ -155,9 +161,9 @@ export function renderRankingSvgReceipt(data) {
   addRow('divider', { style: 'dash', gap: 26 });
 
   // Big Rank Block
-  if (rankAll) {
-    addRow('center', { text: isZh ? `[ ${season} 年度总排位 ]` : `[ ${season} ANNUAL STANDING ]`, size: 12, weight: 'bold', fill: '#0284c7', gap: 44 });
-    addRow('center', { text: `NO. ${String(rankAll).padStart(2, '0')}`, size: 40, weight: '900', fill: '#c8321e', gap: 26 });
+  if (position) {
+    addRow('center', { text: standingTitle, size: 12, weight: 'bold', fill: '#0284c7', gap: 44 });
+    addRow('center', { text: `NO. ${String(position).padStart(2, '0')}`, size: 40, weight: '900', fill: '#c8321e', gap: 26 });
     if (beatVal !== null) {
       addRow('center', { text: isZh ? `>>> 超过本榜 ${beatVal}% 的参与者 <<<` : `>>> Ahead of ${beatVal}% on this board <<<`, size: 13, weight: 'bold', fill: '#16a34a', gap: 20 });
     }
@@ -170,7 +176,7 @@ export function renderRankingSvgReceipt(data) {
       addRow('center', { text: subStandingText, size: 11, fill: '#77736a', gap: 16 });
     }
   } else if (isSubmitted) {
-    addRow('center', { text: isZh ? `[ ${season} 年度总排位 ]` : `[ ${season} ANNUAL STANDING ]`, size: 12, weight: 'bold', fill: '#0284c7', gap: 38 });
+    addRow('center', { text: standingTitle, size: 12, weight: 'bold', fill: '#0284c7', gap: 38 });
     addRow('center', { text: isZh ? '已上榜' : 'LISTED', size: 30, weight: '900', fill: '#c8321e', gap: 24 });
     addRow('center', { text: isZh ? '数据已收录于碳排放榜' : 'Your stats are on the board', size: 12, weight: 'bold', fill: '#16a34a', gap: 18 });
     if (totalUsers) {
@@ -182,7 +188,7 @@ export function renderRankingSvgReceipt(data) {
       : (registry?.timeFilter?.label || `Year ${season}`);
     addRow('center', { text: isZh ? `[ ${localPeriod}本地战报 ]` : `[ ${localPeriod.toUpperCase()} LOCAL SUMMARY ]`, size: 12, weight: 'bold', fill: '#0284c7', gap: 38 });
     addRow('center', { text: isZh ? '尚未上榜' : 'UNRANKED', size: 28, weight: '900', fill: '#77736a', gap: 24 });
-    addRow('center', { text: isZh ? '运行 npx token-carbon --submit 解锁排位' : 'Run npx token-carbon --submit to unlock rank', size: 11, fill: '#77736a', gap: 18 });
+    addRow('center', { text: isZh ? '运行 npx token-carbon@latest --submit 上榜' : 'Rank with npx token-carbon@latest --submit', size: 11, fill: '#77736a', gap: 18 });
   }
   addRow('divider', { style: 'dash', gap: 22 });
 
@@ -210,7 +216,7 @@ export function renderRankingSvgReceipt(data) {
     gap: 22
   });
 
-  const turns = registry?.stats?.totalTurns ?? sub.turns?.all ?? sub.turnsAll ?? null;
+  const turns = registry?.stats?.totalTurns ?? sub.turns?.[board] ?? sub.turnsAll ?? null;
   if (turns) {
     addRow('twoEnds', {
       left: isZh ? '对话总轮数:' : 'Total Turns:',

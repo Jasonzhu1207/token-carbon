@@ -27,6 +27,7 @@ function hmacKey(secret) {
  * @param {string} secret
  */
 export async function signSession(payload, secret) {
+  if (!secret) throw new Error('Missing signing key');
   const body = toB64u(enc.encode(JSON.stringify(payload)));
   const sig = await crypto.subtle.sign('HMAC', await hmacKey(secret), enc.encode(body));
   return `${body}.${toB64u(sig)}`;
@@ -39,7 +40,7 @@ export async function signSession(payload, secret) {
 export async function verifyToken(token, secret, nowSec = Math.floor(Date.now() / 1000)) {
   if (typeof token !== 'string' || !secret) return null;
   const parts = token.split('.');
-  if (parts.length !== 2) return null;
+  if (parts.length !== 2 || !/^[A-Za-z0-9_-]{43}$/.test(parts[1]) || !/^[A-Za-z0-9_-]+$/.test(parts[0])) return null;
   try {
     const ok = await crypto.subtle.verify('HMAC', await hmacKey(secret), fromB64u(parts[1]), enc.encode(parts[0]));
     if (!ok) return null;

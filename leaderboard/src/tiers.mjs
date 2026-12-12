@@ -24,11 +24,12 @@ const turnsExpr = (w, key) => `COALESCE(json_extract(agents, '$.${w}.${key}[1]')
 export function tiersSelect() {
   const cols = [];
   for (const w of Object.values(WINDOWS)) {
-    cols.push(`SUM((${AGENT_KEYS.map((k) => tokensExpr(w, k)).join(' + ')}) > 0) AS ${w}_n`);
+    const filter = w === 'd30' ? ' FILTER (WHERE fresh)' : '';
+    cols.push(`SUM((${AGENT_KEYS.map((k) => tokensExpr(w, k)).join(' + ')}) > 0)${filter} AS ${w}_n`);
     for (const k of AGENT_KEYS) {
-      cols.push(`SUM(${tokensExpr(w, k)} > 0) AS ${w}_${k}_u`);
-      cols.push(`SUM(${tokensExpr(w, k)}) AS ${w}_${k}_t`);
-      cols.push(`SUM(${turnsExpr(w, k)}) AS ${w}_${k}_r`);
+      cols.push(`SUM(${tokensExpr(w, k)} > 0)${filter} AS ${w}_${k}_u`);
+      cols.push(`SUM(${tokensExpr(w, k)})${filter} AS ${w}_${k}_t`);
+      cols.push(`SUM(${turnsExpr(w, k)})${filter} AS ${w}_${k}_r`);
     }
   }
   return cols.join(', ');

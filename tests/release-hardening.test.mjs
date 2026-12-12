@@ -90,7 +90,8 @@ test('P0-2: Worker web auth enforces PKCE ticket in URL fragment and never puts 
     DB: {
       prepare: () => ({
         bind: () => ({
-          first: async () => null
+          first: async () => null,
+          run: async () => ({ meta: { changes: 1 } })
         })
       })
     },
@@ -187,7 +188,7 @@ test('P0-2: Worker web auth enforces PKCE ticket in URL fragment and never puts 
     assert.ok(new URLSearchParams(subRedirect.hash.slice(1)).get('ticket'));
 
     // 8. Untrusted / spoofed origins never become open redirects
-    for (const evil of ['https://evil.com', 'https://eviltokencarbon.si', 'http://board.tokencarbon.si']) {
+    for (const evil of ['https://other.tokencarbon.si', 'https://evil.com', 'https://eviltokencarbon.si', 'http://board.tokencarbon.si']) {
       const evilStart = await worker.fetch(
         new Request(`${evil}/api/auth/start?source=web&challenge=${challenge}`),
         fakeEnv,
@@ -222,14 +223,14 @@ test('P0-2 & P1-2: Worker full SQLite D1 integration (submit, 429, top, devin ti
   });
   const kv = new Map();
   const env = {
-    SESSION_SECRET: 'd1-integration-secret',
+    SESSION_SECRET: crypto.randomBytes(32).toString('hex'),
     TOP_MIN_REFRESH_SEC: '0',
     TIERS_MIN_REFRESH_SEC: '0',
     DB: {
       prepare: (sql) => makeStmt(sql),
       batch: async (stmts) => {
         const out = [];
-        for (const s of stmts) out.push(await s.run());
+        for (const s of stmts) out.push(await s.all());
         return out;
       }
     },
@@ -248,6 +249,7 @@ test('P0-2 & P1-2: Worker full SQLite D1 integration (submit, 429, top, devin ti
   const ghostTok = await signSession({ id: 303, login: 'ghost', exp }, env.SESSION_SECRET);
 
   const subPayload = {
+    season: new Date().getUTCFullYear(),
     all: { input: 500000, output: 100000, cacheRead: 200000, cacheWrite: 10000, turns: 50, activeDays: 10 },
     d30: { input: 100000, output: 20000, cacheRead: 40000, cacheWrite: 2000, turns: 10, activeDays: 3 },
     agents: {

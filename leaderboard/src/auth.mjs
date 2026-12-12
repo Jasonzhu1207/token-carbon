@@ -1,5 +1,5 @@
 /**
- * 网页授权登录 (Authorization Code + PKCE) 的无状态辅助函数。
+ * 网页授权登录 (Authorization Code + PKCE) 的签名与校验函数，兑换时由 Worker 在 D1 中原子登记票据摘要。
  *
  * 链路: CLI 在 127.0.0.1 开临时端口 (或网页端使用 source=web) -> /api/auth/start 带上 PKCE challenge 签成 state
  * -> GitHub 授权 -> /api/auth/callback 换取身份后签发 2 分钟的一次性票据, 跳回本机端口或网页 URL fragment
@@ -66,7 +66,7 @@ export async function readState(token, secret, nowSec) {
 }
 
 export function signTicket({ id, login, challenge }, secret, nowSec) {
-  return signSession({ typ: 'ticket', id, login, chal: challenge, exp: nowSec + TICKET_TTL_SEC }, keyFor(secret, 'ticket'));
+  return signSession({ typ: 'ticket', nonce: crypto.randomUUID(), id, login, chal: challenge, exp: nowSec + TICKET_TTL_SEC }, keyFor(secret, 'ticket'));
 }
 
 /** @returns {Promise<{ id: number, login: string } | null>} */

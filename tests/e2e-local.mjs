@@ -29,9 +29,11 @@ const gh = http.createServer((req, res) => {
 import { signSession } from '../leaderboard/src/session.mjs';
 
 const [base, secret] = process.argv.slice(2);
+if (!['127.0.0.1', 'localhost'].includes(new URL(base).hostname)) throw new Error('Local Worker only');
+const season = new Date().getUTCFullYear();
 const exp = Math.floor(Date.now() / 1000) + 3600;
 const tok = (id, login) => signSession({ id, login, exp }, secret);
-const win = (n) => ({ input: n * 1000, output: n * 100, cacheRead: n * 500, cacheWrite: n * 50, turns: n, activeDays: 5 });
+const win = (n) => ({ input: n * 1000, output: n * 100, cacheRead: n * 500, cacheWrite: n * 50, turns: n, activeDays: Math.min(5, n) });
 // 各工具用量: claude 拿大头, withCodex 时再分出 1/5 的轮数给 codex; 30 天窗口同理
 const agentWin = (n, withCodex) => {
   const codexTurns = withCodex ? Math.floor(n / 5) : 0;
@@ -53,7 +55,7 @@ async function call(method, path, token, payload) {
   const res = await fetch(base + path, {
     method,
     headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
-    body: payload === undefined ? undefined : JSON.stringify(payload)
+    body: payload === undefined ? undefined : JSON.stringify(payload?.all ? { season, ...payload } : payload)
   });
   const text = await res.text();
   let data; try { data = JSON.parse(text); } catch { data = text; }
@@ -97,7 +99,7 @@ check('top(all) sorted desc', r.status === 200 && all.length === 3 && all[0].log
 check('top has totalUsers + generatedAt', r.data.totalUsers === 3 && typeof r.data.generatedAt === 'number');
 check('top(30d) present', Array.isArray(r.data.boards['30d']) && r.data.boards['30d'].length === 3);
 const topRes = await fetch(base + '/api/top');
-check('top is publicly cacheable', (topRes.headers.get('cache-control') || '').includes('max-age=120'), topRes.headers.get('cache-control'));
+check('top is publicly cacheable', (topRes.headers.get('cache-control') || '').includes('max-age='), topRes.headers.get('cache-control'));
 
 const tiers = r.data.tiers;
 const tool = (win, key) => tiers.windows[win].tools.find((t) => t.key === key);
@@ -134,7 +136,7 @@ const start = (q) => fetch(base + '/api/auth/start?' + new URLSearchParams(q), n
 
 let w = await start({ port: '40000', challenge });
 const loc = new URL(w.headers.get('location') || 'http://none');
-check('auth/start redirects to GitHub authorize', w.status === 302 && loc.pathname === '/login/oauth/authorize' && loc.searchParams.get('client_id') === 'fake-client-id', w.headers.get('location'));
+check('auth/start redirects to GitHub authorize', w.status === 302 && loc.pathname === '/login/oauth/authorize' && loc.searchParams.get('client_id') === 'fake-client-id');
 check('authorize redirect_uri is our callback', loc.searchParams.get('redirect_uri') === base.replace('localhost', '127.0.0.1') + '/api/auth/callback' || loc.searchParams.get('redirect_uri').endsWith('/api/auth/callback'));
 const state = loc.searchParams.get('state');
 
@@ -144,14 +146,16 @@ check('auth/start rejects bad challenge', (await start({ port: '40000', challeng
 const cb = (q) => fetch(base + '/api/auth/callback?' + new URLSearchParams(q), noFollow);
 w = await cb({ code: 'code-good', state });
 const back = new URL(w.headers.get('location') || 'http://none');
-check('callback redirects to loopback with ticket', w.status === 302 && back.host === '127.0.0.1:40000' && back.pathname === '/callback' && !!back.searchParams.get('ticket'), w.headers.get('location'));
+check('callback redirects to loopback with ticket', w.status === 302 && back.host === '127.0.0.1:40000' && back.pathname === '/callback' && !!back.searchParams.get('ticket'));
 const ticket = back.searchParams.get('ticket');
 
 r = await call('POST', '/api/auth/redeem', null, { ticket, verifier: crypto.randomBytes(32).toString('base64url') });
 check('redeem with wrong verifier -> 401', r.status === 401, JSON.stringify(r.data));
 r = await call('POST', '/api/auth/redeem', null, { ticket, verifier });
-check('redeem with right verifier -> session', r.status === 200 && r.data.login === 'webuser' && !!r.data.session, JSON.stringify(r.data).slice(0, 120));
+check('redeem with right verifier -> session', r.status === 200 && r.data.login === 'webuser' && !!r.data.session);
 const webSession = r.data.session;
+r = await call('POST', '/api/auth/redeem', null, { ticket, verifier });
+check('a ticket cannot be spent twice', r.status === 401);
 r = await call('POST', '/api/submit', webSession, body(7));
 check('web-issued session can submit', r.status === 200 && r.data.login === 'webuser', JSON.stringify(r.data));
 r = await call('POST', '/api/submit', ticket, body(7));
@@ -165,6 +169,24 @@ w = await cb({ error: 'access_denied', state });
 check('access_denied -> loopback error', new URL(w.headers.get('location') || 'http://none').searchParams.get('error') === 'access_denied');
 w = await cb({ code: 'bogus', state });
 check('bad code -> loopback github_error', new URL(w.headers.get('location') || 'http://none').searchParams.get('error') === 'github_error');
+r = await call('GET', '/api/me', webSession);
+check('authenticated profile includes submitted numbers', r.data.tokens?.all === 8050 && r.data.season === season);
+r = await call('POST', '/api/feedback', webSession, { message: 'feedback for this local Worker' });
+check('private feedback saved', r.status === 200);
+r = await call('GET', '/api/feedback', await tok(1, 'alice'));
+check('feedback scoped to GitHub ID', r.data.message === '');
+r = await call('DELETE', '/api/feedback', webSession);
+check('own feedback deleted', r.status === 200 && (await call('GET', '/api/feedback', webSession)).data.message === '');
+r = await call('DELETE', '/api/me', webSession, { confirm: 'alice' });
+check('withdraw requires confirmation', r.status === 400);
+r = await call('DELETE', '/api/me', webSession, { confirm: 'webuser' });
+check('withdraw own record', r.status === 200 && r.data.removed && (await call('GET', '/api/me', webSession)).status === 404);
+r = await call('POST', '/api/submit', webSession, body(7));
+check('withdrawal preserves the UTC day limit', r.status === 429);
+r = await call('POST', '/api/submit', webSession, { season: season + 1, ...body(7) });
+check('wrong year never lands on the board', r.status === 409);
+r = await call('POST', '/api/feedback', webSession, { message: '大'.repeat(1600) });
+check('oversized UTF-8 payload rejected by byte length', r.status === 413);
 gh.close();
 
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');

@@ -8,7 +8,6 @@ import { AGENT_KEYS } from '../../src/leaderboard/agents.mjs';
 const WINDOW_FIELDS = ['input', 'output', 'cacheRead', 'cacheWrite', 'turns', 'activeDays'];
 const MAX_TOKENS = 1e13;
 const MAX_TURNS = 1e10;
-const MAX_ACTIVE_DAYS_ALL = 36600;
 const MAX_ACTIVE_DAYS_30D = 31;
 
 function parseWindow(raw, name, maxActiveDays) {
@@ -21,6 +20,8 @@ function parseWindow(raw, name, maxActiveDays) {
     if (v > max) return { error: `${name}.${f} out of range` };
     out[f] = v;
   }
+  if (out.cacheRead > out.input) return { error: `${name}.cacheRead exceeds input` };
+  if (out.activeDays > out.turns) return { error: `${name}.activeDays exceeds turns` };
   return { value: out };
 }
 
@@ -67,16 +68,22 @@ function parseAgents(raw, all, d30) {
 
 /**
  * @param {any} body
+ * @param {number} [season] UTC year accepted by this board
  * @returns {{ ok: true, all: Object, d30: Object, agents: Object|null } | { ok: false, error: string }}
  */
-export function parseSubmission(body) {
+export function parseSubmission(body, season = new Date().getUTCFullYear()) {
   if (!body || typeof body !== 'object') return { ok: false, error: 'invalid body' };
-  const all = parseWindow(body.all, 'all', MAX_ACTIVE_DAYS_ALL);
+  const yearDays = new Date(Date.UTC(season, 1, 29)).getUTCMonth() === 1 ? 366 : 365;
+  const all = parseWindow(body.all, 'all', yearDays);
   if (all.error) return { ok: false, error: all.error };
+  if (all.value.input + all.value.output + all.value.cacheWrite === 0) return { ok: false, error: 'empty submission' };
   const d30 = parseWindow(body.d30, 'd30', MAX_ACTIVE_DAYS_30D);
   if (d30.error) return { ok: false, error: d30.error };
   for (const f of WINDOW_FIELDS) {
     if (d30.value[f] > all.value[f]) return { ok: false, error: `d30.${f} exceeds all.${f}` };
+  }
+  if (d30.value.input - d30.value.cacheRead > all.value.input - all.value.cacheRead) {
+    return { ok: false, error: 'd30 uncached input exceeds all' };
   }
   const agents = parseAgents(body.agents, all.value, d30.value);
   if (agents.error) return { ok: false, error: agents.error };
