@@ -2,14 +2,16 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { checkPublished } from './check-published.mjs';
 
 const main = 'https://tokencarbon.si';
-const base = new URL(process.argv[2] || main);
+const published = process.argv[2] === '--published';
+const base = new URL(published ? main : process.argv[2] || main);
 const local = ['127.0.0.1', 'localhost'].includes(base.hostname);
 assert.ok(local || base.origin === main, 'Unexpected destination');
-const read = url => fetch(new URL(url, base), {
+const read = (url, headers) => fetch(new URL(url, base), {
   redirect: 'manual', signal: AbortSignal.timeout(15000),
-  headers: { 'cache-control': 'no-cache', 'user-agent': 'token-carbon-release-check' }
+  headers: { 'cache-control': 'no-cache', 'user-agent': 'token-carbon-release-check', ...headers }
 });
 const json = async url => {
   const res = await read(url);
@@ -29,7 +31,17 @@ for (const file of ['index.html', 'style.css', 'app.js', 'sample-zh.svg', 'sampl
     assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
   }
 }
-console.log('Static assets and security headers OK');
+// Browser-like navigation can receive extra edge scripts absent from a CLI fetch.
+for (const origin of local ? [base.origin] : [main, 'https://board.tokencarbon.si']) {
+  const nav = await read(origin + '/?lang=en', {
+    accept: 'text/html,application/xhtml+xml', 'sec-fetch-dest': 'document', 'sec-fetch-mode': 'navigate',
+    'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'
+  });
+  assert.equal(nav.status, 200);
+  const html = await nav.text();
+  assert.deepEqual(html.match(/<script\b[^>]*>/gi), ['<script defer src="/app.js">'], `Unexpected script on ${origin}`);
+}
+console.log('Static assets, browser scripts and security headers OK');
 
 const health = await json('/api/health');
 const now = new Date();
@@ -62,9 +74,11 @@ for (const window of ['all', '30d']) {
 }
 console.log(`Board OK: season ${health.season}, annual ${top.totalUsers}, recent ${top.totals.d30}`);
 
-for (const mode of ['source=web', 'port=42187']) {
+const authCases = [[base.origin, 'source=web'], [base.origin, 'port=42187']];
+if (!local) authCases.push(['https://board.tokencarbon.si', 'source=web']);
+for (const [origin, mode] of authCases) {
   const challenge = randomBytes(32).toString('base64url');
-  const response = await read(`/api/auth/start?${mode}&challenge=${challenge}`);
+  const response = await read(`${origin}/api/auth/start?${mode}&challenge=${challenge}`);
   assert.equal(response.status, 302);
   const dest = new URL(response.headers.get('location'));
   assert.equal(dest.pathname, '/login/oauth/authorize');
@@ -72,8 +86,18 @@ for (const mode of ['source=web', 'port=42187']) {
   assert.equal(dest.searchParams.get('redirect_uri'), base.origin + '/api/auth/callback');
   assert.ok(dest.searchParams.has('state') && !dest.searchParams.has('scope'));
   assert.match(response.headers.get('cache-control'), /no-store/);
+  // Exercise state verification and a cancellation without contacting GitHub, signing in or saving a session.
+  const cancel = new URL('/api/auth/callback', base);
+  cancel.searchParams.set('state', dest.searchParams.get('state'));
+  cancel.searchParams.set('error', 'access_denied');
+  const back = await read(cancel);
+  assert.equal(back.status, 302);
+  const expected = mode === 'source=web' ? origin + '/#error=access_denied'
+    : 'http://127.0.0.1:42187/callback?error=access_denied';
+  assert.ok(back.headers.get('location') === expected, 'Incorrect cancellation destination');
+  assert.match(back.headers.get('cache-control'), /no-store/);
 }
-console.log('Browser and CLI GitHub authorization redirects OK');
+console.log('Browser and CLI GitHub authorization redirects and cancellations OK');
 
 if (!local) {
   for (const domain of ['tokencarbon.si', 'board.tokencarbon.si', 'www.tokencarbon.si']) {
@@ -87,4 +111,11 @@ if (!local) {
   const board = await json('https://board.tokencarbon.si/api/health');
   assert.ok(board.ok && board.webLogin && board.season === health.season);
   console.log('HTTPS and alternate hosts OK');
+}
+if (published) {
+  try { console.log(await checkPublished()); }
+  catch (err) {
+    console.error(err.message);
+    process.exitCode = 1;
+  }
 }
