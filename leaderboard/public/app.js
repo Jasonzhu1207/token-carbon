@@ -39,7 +39,9 @@
   let profile = null, snapshot = null, current = 'all', view = 'people';
   let profileState = 'loading', boardError = false;
   let toastTimer;
-  const stored = storage.get('lang');
+  const preferred = new URLSearchParams(location.search).get('lang');
+  if (['zh', 'en'].includes(preferred)) storage.set('lang', preferred);
+  const stored = ['zh', 'en'].includes(preferred) ? preferred : storage.get('lang');
   let lang = ['zh', 'en'].includes(stored) ? stored : /^zh/i.test(navigator.language) ? 'zh' : 'en';
   const t = (zh, en) => lang === 'zh' ? zh : en;
   const translations = all('[data-en]').map(node => [node, node.textContent, node.dataset.en]);
@@ -482,6 +484,11 @@
   $('lang').addEventListener('click', () => {
     lang = t('en', 'zh');
     storage.set('lang', lang);
+    if (preferred) {
+      const url = new URL(location.href);
+      url.searchParams.set('lang', lang);
+      history.replaceState(null, '', url);
+    }
     renderLang();
   });
   window.addEventListener('storage', event => {
