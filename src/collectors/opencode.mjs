@@ -45,10 +45,10 @@ export class OpenCodeCollector extends BaseCollector {
       const sql = `
         SELECT id, time_created, data
         FROM message
-        WHERE ${clause}
+        WHERE ${clause} AND json_valid(data) AND json_extract(data, '$.role') = 'assistant'
       `;
 
-      const rows = db.prepare(sql).all(...params);
+      const rows = this.rows(db, sql, ...params);
       const records = [];
       const tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 };
 

@@ -42,7 +42,7 @@ function decodeProtoFields(buf) {
         lShift += 7;
         if (lShift > 28) break;
       }
-      if (offset + len > buf.length) break;
+      if (len < 0 || offset + len > buf.length) break;
       const sub = buf.subarray(offset, offset + len);
       offset += len;
       fields.push({ fieldNum, wireType, sub });
@@ -110,6 +110,7 @@ export class AntigravityCollector extends BaseCollector {
     const seenStepIds = new Set();
     const tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 };
     let scannedFiles = 0;
+    let unreadable = 0;
 
     for (const item of dbFiles) {
       const { dbPath, fileName } = item;
@@ -130,7 +131,7 @@ export class AntigravityCollector extends BaseCollector {
         db = new DatabaseSync(dbPath, { readOnly: true });
         scannedFiles++;
 
-        const rows = db.prepare("SELECT idx, metadata FROM steps WHERE metadata IS NOT NULL").all();
+        const rows = this.rows(db, "SELECT idx, metadata FROM steps WHERE metadata IS NOT NULL");
         for (const row of rows) {
           const stepKey = `${convId}:${row.idx}`;
           if (seenStepIds.has(stepKey)) continue;
@@ -194,6 +195,7 @@ export class AntigravityCollector extends BaseCollector {
         }
         db.close();
       } catch {
+        unreadable++;
         if (db) {
           try { db.close(); } catch {}
         }
@@ -205,6 +207,7 @@ export class AntigravityCollector extends BaseCollector {
       exists: true,
       fileCount: dbFiles.length,
       scannedFiles,
+      ...(unreadable ? { error: 'read_error' } : {}),
       records,
       tokens
     };

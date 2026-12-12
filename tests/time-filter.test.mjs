@@ -2,24 +2,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TimeFilter } from '../src/collectors/time-filter.mjs';
 
-test('TimeFilter - Default is the fixed 2026 calendar year, whatever today is', () => {
-  for (const now of [new Date('2026-06-15T12:00:00Z'), new Date('2027-03-01T00:00:00Z')]) {
-    const filter = new TimeFilter({ now });
-
-    assert.equal(filter.isAll, false);
-    assert.equal(filter.since.getFullYear(), 2026);
-    assert.equal(filter.since.getMonth(), 0);
-    assert.equal(filter.since.getDate(), 1);
-    assert.equal(filter.until.getFullYear(), 2026);
-    assert.equal(filter.until.getMonth(), 11);
-    assert.equal(filter.until.getDate(), 31);
-    assert.equal(filter.labelZh, '2026 年度');
-
-    assert.equal(filter.includes('2026-03-01T00:00:00Z'), true);
-    assert.equal(filter.includes('2026-12-15T00:00:00Z'), true);
-    assert.equal(filter.includes('2025-12-15T00:00:00Z'), false);
-    assert.equal(filter.includes('2027-01-15T00:00:00Z'), false);
+test('TimeFilter - default follows the local year, including rollover', () => {
+  for (const year of [2026, 2027, 2028]) {
+    const f = new TimeFilter({ now: new Date(year, 1, 1) });
+    assert.equal(f.isAll, false);
+    assert.equal(f.labelZh, `${year} 年度`);
+    assert.equal(f.since.getTime(), +new Date(year, 0, 1));
+    assert.equal(f.until.getTime(), +new Date(year + 1, 0, 1) - 1);
+    assert.ok(f.includes(f.since) && f.includes(f.until));
+    assert.equal(f.includes(+f.since - 1), false);
+    assert.equal(f.includes(+f.until + 1), false);
+    assert.equal(f.getSqlSecondsFilter('time').params[1], +new Date(year + 1, 0, 1) / 1000 - 1);
   }
+});
+
+test('TimeFilter - rejects invalid and ambiguous ranges', () => {
+  for (const opts of [{since:'2026-02-29'}, {until:'2026-13-01'}, {days:NaN}, {days:0}, {days:0.5},
+    {year:23}, {year:2026, days:7}, {since:'2026-05-02', until:'2026-05-01'}]) {
+    assert.throws(() => new TimeFilter(opts), RangeError);
+  }
+  const day = new TimeFilter({since:'2026-12-12', until:'2026-12-12'});
+  assert.equal(day.labelZh, '2026-12-12 至 2026-12-12');
 });
 
 test('TimeFilter - All flag includes everything', () => {

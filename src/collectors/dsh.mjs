@@ -137,7 +137,7 @@ export class DshCollector extends BaseCollector {
           appType: 'dsh',
           id,
           sessionId,
-          timestamp: Number(rec.time),
+          timestamp: typeof rec.time === 'string' ? Date.parse(rec.time) : rec.time < 1e10 ? rec.time * 1000 : rec.time,
           model: rec.data.message?.source?.model || 'deepseek',
           tokens: { input: totalInp, output: out, cacheRead: cRead, cacheWrite: cWrite, total: totalInp + cWrite + out }
         });

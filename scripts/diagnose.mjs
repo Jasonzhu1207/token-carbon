@@ -48,9 +48,7 @@ const filterDefault = new TimeFilter();
 const filterAll = new TimeFilter({ all: true });
 console.log(`  - 默认年份配置:  DEFAULT_YEAR = ${DEFAULT_YEAR}`);
 console.log(`  - 默认范围:      ${filterDefault.since?.toISOString()} 至 ${filterDefault.until?.toISOString()}`);
-if (now.getFullYear() !== DEFAULT_YEAR) {
-  console.log(`  ⚠️ 警告: 当前系统时间年份 (${now.getFullYear()}) 与 DEFAULT_YEAR (${DEFAULT_YEAR}) 不一致！若未加 -a 参数可能会过滤掉所有数据！`);
-}
+
 
 // 3. 各工具目录存在性与路径探查
 console.log('\n[3/5] 各 AI 编程工具本地存储路径检查');
@@ -136,19 +134,19 @@ for (const c of collectors) {
   const countAll = resAll.records?.length || 0;
 
   console.log(`耗时 ${dt}ms | 存在: ${resDefault.exists ? '是' : '否'}`);
-  console.log(`      └─ 默认 2026 范围: 记录 ${countDefault} 条, Tokens: ${defTok}`);
+  console.log(`      └─ 默认 ${DEFAULT_YEAR} 范围: 记录 ${countDefault} 条, Tokens: ${defTok}`);
   console.log(`      └─ 全部历史范围:   记录 ${countAll} 条, Tokens: ${allTok}`);
 
   // 关键差异提醒
   if (defTok === 0 && allTok > 0) {
-    console.log(`      🚨 关键发现: 默认2026范围下为0，但全部历史下有 ${allTok} tokens！原因是会话时间戳不在2026年度！`);
+    console.log(`      🚨 关键发现: 默认${DEFAULT_YEAR}范围下为0，但全部历史下有 ${allTok} tokens！原因是会话时间戳不在${DEFAULT_YEAR}年度！`);
   }
 }
 
 // 5. 总结与建议
 console.log('\n[5/5] 诊断结论与排查建议');
 console.log('-'.repeat(65));
-console.log(`  汇总 - 默认(2026年度) Token 总数: ${totalTokensDefault}`);
+console.log(`  汇总 - 默认(${DEFAULT_YEAR}年度) Token 总数: ${totalTokensDefault}`);
 console.log(`  汇总 - 全部历史(-a) Token 总数:    ${totalTokensAll}`);
 
 if (slowCollectors.length > 0) {

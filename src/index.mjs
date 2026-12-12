@@ -1,4 +1,4 @@
-import { TimeFilter } from './collectors/time-filter.mjs';
+import { TimeFilter, leaderboardFilters } from './collectors/time-filter.mjs';
 import { CollectorRegistry } from './collectors/registry.mjs';
 import { calculatePhysics } from './engine/physics.mjs';
 import { calculateEquivalents } from './engine/equivalents.mjs';
@@ -34,7 +34,8 @@ export async function runVibeCarbon(options = {}) {
     days: options.days,
     since: options.since,
     until: options.until,
-    year: options.year
+    year: options.year,
+    now: options.now
   });
 
   // 2. 加载中英双语文案
@@ -42,9 +43,13 @@ export async function runVibeCarbon(options = {}) {
 
   // 3. 执行多源采集并去重
   const registry = new CollectorRegistry(options.customPaths);
-  const regData = await registry.collectAll(timeFilter);
+  const board = options.includeLeaderboard ? leaderboardFilters(timeFilter.now) : null;
+  const { selected: regData, annual, recent } = await registry.collectWindows({
+    selected: timeFilter,
+    ...(board && { annual: board.annual, recent: board.recent })
+  }, options.onProgress);
 
-  // 4. 严谨物理与热力学核算
+  // 4. 按固定系数粗估用电与碳排放
   const physics = calculatePhysics(regData.tokens);
 
   // 5. 极客与生活等价物折算
@@ -52,6 +57,7 @@ export async function runVibeCarbon(options = {}) {
 
   return {
     registry: regData,
+    ...(board && { windows: { season: board.season, annual, recent } }),
     physics,
     equivalents,
     i18n,

@@ -4,7 +4,7 @@ import os from 'node:os';
 
 /**
  * 采集器基类
- * 遵循严格只读安全原则：对外部所有目录仅只读访问，绝不创建、修改或删除文件。
+ * 不修改原始会话。只读打开 WAL 数据库时，SQLite 可能创建辅助文件。
  */
 export class BaseCollector {
   /**
@@ -67,6 +67,15 @@ export class BaseCollector {
       // 忽略权限或读取错误
     }
     return results;
+  }
+
+  // Node 22.15 may finalize a temporary StatementSync while its iterator is still alive.
+  // Keep the statement reachable from the iterator until the scan completes.
+  rows(db, sql, ...params) {
+    const statement = db.prepare(sql);
+    const cursor = statement.iterate(...params);
+    Object.defineProperty(cursor, Symbol('keepAlive'), { value: [db, statement] });
+    return cursor;
   }
 
   /**

@@ -39,6 +39,7 @@ export class ClaudeCollector extends BaseCollector {
       return { ...emptyResult, exists: true };
     }
 
+    let unreadable = 0;
     const bestEntries = new Map();
 
     for (const filePath of files) {
@@ -63,49 +64,56 @@ export class ClaudeCollector extends BaseCollector {
         crlfDelay: Infinity
       });
 
-      for await (const line of rl) {
-        if (!line || !line.includes('assistant') || !line.includes('usage')) continue;
-        try {
-          const obj = JSON.parse(line);
-          if (obj.type === 'assistant' && obj.message?.usage) {
-            if (obj.isApiErrorMessage || obj.message.model === '<synthetic>') continue;
+      try {
+        for await (const line of rl) {
+          if (!line || !line.includes('assistant') || !line.includes('usage')) continue;
+          try {
+            const obj = JSON.parse(line);
+            if (obj.type === 'assistant' && obj.message?.usage) {
+              if (obj.isApiErrorMessage || obj.message.model === '<synthetic>') continue;
 
-            const u = obj.message.usage;
-            const inp = Number(u.input_tokens) || 0;
-            const out = Number(u.output_tokens) || 0;
-            const cRead = Number(u.cache_read_input_tokens) || 0;
-            const cWrite = Number(u.cache_creation_input_tokens) || 0;
+              const u = obj.message.usage;
+              const inp = Number(u.input_tokens) || 0;
+              const out = Number(u.output_tokens) || 0;
+              const cRead = Number(u.cache_read_input_tokens) || 0;
+              const cWrite = Number(u.cache_creation_input_tokens) || 0;
 
-            if (inp + out + cRead + cWrite === 0) continue;
+              if (inp + out + cRead + cWrite === 0) continue;
 
-            const msgId = obj.message.id || obj.uuid;
-            if (!msgId) continue;
+              const msgId = obj.message.id || obj.uuid;
+              if (!msgId) continue;
 
-            const stop = obj.message.stop_reason ?? null;
-            const existing = bestEntries.get(msgId);
-            if (!existing || (stop && !existing.stop) || (Boolean(stop) === Boolean(existing.stop) && out > existing.out)) {
-              const parsedTime = obj.timestamp ? Date.parse(obj.timestamp) : null;
-              const timestamp = (parsedTime && !Number.isNaN(parsedTime)) ? parsedTime : (fileStat ? fileStat.mtimeMs : Date.now());
+              const stop = obj.message.stop_reason ?? null;
+              const existing = bestEntries.get(msgId);
+              if (!existing || (stop && !existing.stop) || (Boolean(stop) === Boolean(existing.stop) && out > existing.out)) {
+                const parsedTime = obj.timestamp ? Date.parse(obj.timestamp) : null;
+                const timestamp = (parsedTime && !Number.isNaN(parsedTime)) ? parsedTime : (fileStat ? fileStat.mtimeMs : Date.now());
 
-              const totalInp = inp + cRead;
-              const totalTok = totalInp + cWrite + out;
+                const totalInp = inp + cRead;
+                const totalTok = totalInp + cWrite + out;
 
-              bestEntries.set(msgId, {
-                id: msgId,
-                timestamp,
-                model: obj.message.model || 'claude',
-                inp: totalInp,
-                out,
-                cRead,
-                cWrite,
-                total: totalTok,
-                stop
-              });
+                bestEntries.set(msgId, {
+                  id: msgId,
+                  timestamp,
+                  model: obj.message.model || 'claude',
+                  inp: totalInp,
+                  out,
+                  cRead,
+                  cWrite,
+                  total: totalTok,
+                  stop
+                });
+              }
             }
+          } catch {
+            // 忽略单行破损 JSON
           }
-        } catch {
-          // 忽略单行破损 JSON
         }
+      } catch {
+        unreadable++;
+      } finally {
+        rl.close();
+        stream.destroy();
       }
     }
 
@@ -141,6 +149,7 @@ export class ClaudeCollector extends BaseCollector {
       name: 'claude',
       exists: true,
       fileCount: files.length,
+      ...(unreadable ? { error: 'read_error' } : {}),
       records,
       tokens
     };

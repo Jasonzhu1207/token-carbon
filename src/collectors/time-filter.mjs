@@ -1,171 +1,110 @@
-/**
- * 统一时间范围过滤器
- * 支持:
- * - 默认: 2026 全年 (写死, 年度小票; 想换成月度/季度以后再改)
- * - --all / -a: 全部历史会话 (无时间约束)
- * - --days <N> / -d <N>: 最近 N 天
- * - --since <YYYY-MM-DD>: 起始时间
- * - --until <YYYY-MM-DD>: 结束时间
- * - --year <YYYY>: 指定年份
- */
-
-function parseBoundary(val, isEnd = false) {
-  if (!val) return null;
-  if (val instanceof Date) {
-    return Number.isNaN(val.getTime()) ? null : val;
-  }
-  if (typeof val === 'string') {
-    const trimmed = val.trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-      const [y, m, d] = trimmed.split('-').map(Number);
-      return isEnd
-        ? new Date(y, m - 1, d, 23, 59, 59, 999)
-        : new Date(y, m - 1, d, 0, 0, 0, 0);
-    }
-    const parsed = new Date(trimmed);
-    return Number.isNaN(parsed.getTime()) ? null : parsed;
-  }
-  return null;
+/** Calendar labels, date-only boundaries and active days all use local time. */
+export function localDay(date) {
+  const d = date instanceof Date ? date : new Date(date);
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
 }
 
-export const DEFAULT_YEAR = 2026;
+export function parseBoundary(value, isEnd = false) {
+  if (value == null) return null;
+  if (value instanceof Date && Number.isFinite(value.getTime())) return new Date(value);
+  if (typeof value === 'string') {
+    const text = value.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+      const [year, month, day] = text.split('-').map(Number);
+      const date = new Date(year, month - 1, day);
+      if (localDay(date) === text) {
+        if (isEnd) date.setHours(23, 59, 59, 999);
+        return date;
+      }
+    } else if (/^\d{4}-\d{2}-\d{2}T/.test(text) && Number.isFinite(Date.parse(text))) {
+      return new Date(text);
+    }
+  }
+  throw new RangeError('Invalid date. Use YYYY-MM-DD / 请输入有效日期');
+}
+
+export const DEFAULT_YEAR = new Date().getFullYear();
 
 export class TimeFilter {
-  /**
-   * @param {Object} [options={}]
-   * @param {boolean} [options.all=false]
-   * @param {number} [options.days]
-   * @param {string|Date} [options.since]
-   * @param {string|Date} [options.until]
-   * @param {number} [options.year]
-   * @param {Date} [options.now=new Date()]
-   */
   constructor(options = {}) {
-    const now = options.now instanceof Date && !Number.isNaN(options.now.getTime()) ? options.now : new Date();
-    this.now = now;
-    this.isAll = Boolean(options.all);
-
+    const { all = false, days, year, since, until, now = new Date() } = options;
+    if (!(now instanceof Date) || !Number.isFinite(now.getTime())) throw new RangeError('Invalid clock');
+    if ([Boolean(all), days != null, year != null, since != null || until != null].filter(Boolean).length > 1) {
+      throw new RangeError('Choose one time range / 请选择一种统计区间');
+    }
+    this.now = new Date(now);
+    this.isAll = Boolean(all);
     if (this.isAll) {
       this.since = null;
       this.until = null;
       this.label = 'All Time';
       this.labelZh = '全部历史';
-      return;
-    }
-
-    if (options.days !== undefined && options.days !== null && !isNaN(options.days)) {
-      const days = Number(options.days);
-      if (days > 0) {
-        const sinceDate = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
-        this.since = sinceDate;
-        this.until = now;
-        this.label = `Last ${days} Days`;
-        this.labelZh = `最近 ${days} 天`;
-        return;
+    } else if (days != null) {
+      if (!Number.isSafeInteger(days) || days <= 0 || days > 365000) {
+        throw new RangeError('--days requires a positive integer (1–365000) / 天数须为正整数');
       }
-    }
-
-    if (options.year) {
-      const y = Number(options.year);
-      this.since = new Date(y, 0, 1, 0, 0, 0, 0);
+      this.since = new Date(now.getTime() - days * 86_400_000);
+      this.until = this.now;
+      this.label = `Last ${days} Days`;
+      this.labelZh = `最近 ${days} 天`;
+    } else if (since != null || until != null) {
+      this.since = parseBoundary(since);
+      this.until = parseBoundary(until, true) || this.now;
+      if (this.since && this.since > this.until) {
+        throw new RangeError('--since is after --until / 起始日期晚于截止日期');
+      }
+      this.label = `${this.since ? localDay(this.since) : 'Beginning'} ~ ${localDay(this.until)}`;
+      this.labelZh = `${this.since ? localDay(this.since) : '最早'} 至 ${localDay(this.until)}`;
+    } else {
+      const y = year ?? now.getFullYear();
+      if (!Number.isInteger(y) || y < 1000 || y > 9999) {
+        throw new RangeError('--year requires YYYY / 年份须为四位数字');
+      }
+      this.year = y;
+      this.since = new Date(y, 0, 1);
       this.until = new Date(y, 11, 31, 23, 59, 59, 999);
       this.label = `Year ${y}`;
       this.labelZh = `${y} 年度`;
-      return;
     }
-
-    if (options.since || options.until) {
-      this.since = parseBoundary(options.since, false);
-      this.until = parseBoundary(options.until, true) || now;
-      const sinceStr = this.since ? this.since.toISOString().slice(0, 10) : 'Beginning';
-      const untilStr = this.until ? this.until.toISOString().slice(0, 10) : 'Now';
-      this.label = `${sinceStr} ~ ${untilStr}`;
-      this.labelZh = `${sinceStr} 至 ${untilStr}`;
-      return;
-    }
-
-    // 默认: 写死 DEFAULT_YEAR 全年, 不随系统日期变
-    this.since = new Date(DEFAULT_YEAR, 0, 1, 0, 0, 0, 0);
-    this.until = new Date(DEFAULT_YEAR, 11, 31, 23, 59, 59, 999);
-    this.label = `Year ${DEFAULT_YEAR}`;
-    this.labelZh = `${DEFAULT_YEAR} 年度`;
   }
 
-  /**
-   * 检查时间戳是否在过滤范围内
-   * @param {number|Date|string} timestamp - epoch 毫秒、秒或 ISO 字符串
-   * @returns {boolean}
-   */
   includes(timestamp) {
-    if (this.isAll) return true;
-    if (timestamp === null || timestamp === undefined) return false;
-
-    let timeMs = 0;
-    if (timestamp instanceof Date) {
-      timeMs = timestamp.getTime();
-    } else if (typeof timestamp === 'number') {
-      timeMs = timestamp < 10000000000 ? timestamp * 1000 : timestamp;
-    } else if (typeof timestamp === 'string') {
-      const parsed = Date.parse(timestamp);
-      if (Number.isNaN(parsed)) return false;
-      timeMs = parsed;
-    } else {
-      return false;
-    }
-
-    if (Number.isNaN(timeMs)) return false;
-    if (this.since && timeMs < this.since.getTime()) return false;
-    if (this.until && timeMs > this.until.getTime()) return false;
-    return true;
+    if (timestamp == null) return false;
+    const ms = typeof timestamp === 'number'
+      ? (timestamp < 10_000_000_000 ? timestamp * 1000 : timestamp)
+      : timestamp instanceof Date ? timestamp.getTime() : Date.parse(timestamp);
+    return Number.isFinite(ms) && (!this.since || ms >= this.since.getTime()) && (!this.until || ms <= this.until.getTime());
   }
 
-  /**
-   * 获取 SQLite 的时间过滤 SQL 片段 (字段名为秒级时间戳)
-   * @param {string} col - 存储秒级时间戳的列名
-   * @returns {{ clause: string, params: number[] }}
-   */
-  getSqlSecondsFilter(col) {
-    if (this.isAll) {
-      return { clause: '1=1', params: [] };
-    }
+  getSqlSecondsFilter(col) { return this.sqlFilter(col, 1000); }
+  getSqlMsFilter(col) { return this.sqlFilter(col, 1); }
+
+  sqlFilter(col, unit) {
     const clauses = [];
     const params = [];
     if (this.since) {
       clauses.push(`${col} >= ?`);
-      params.push(Math.floor(this.since.getTime() / 1000));
+      params.push(Math.ceil(this.since.getTime() / unit));
     }
     if (this.until) {
       clauses.push(`${col} <= ?`);
-      params.push(Math.ceil(this.until.getTime() / 1000));
+      params.push(Math.floor(this.until.getTime() / unit));
     }
-    return {
-      clause: clauses.length > 0 ? clauses.join(' AND ') : '1=1',
-      params
-    };
+    return { clause: clauses.join(' AND ') || '1=1', params };
   }
+}
 
-  /**
-   * 获取 SQLite 的时间过滤 SQL 片段 (字段名为毫秒级时间戳)
-   * @param {string} col - 存储毫秒级时间戳的列名
-   * @returns {{ clause: string, params: number[] }}
-   */
-  getSqlMsFilter(col) {
-    if (this.isAll) {
-      return { clause: '1=1', params: [] };
-    }
-    const clauses = [];
-    const params = [];
-    if (this.since) {
-      clauses.push(`${col} >= ?`);
-      params.push(this.since.getTime());
-    }
-    if (this.until) {
-      clauses.push(`${col} <= ?`);
-      params.push(this.until.getTime());
-    }
-    return {
-      clause: clauses.length > 0 ? clauses.join(' AND ') : '1=1',
-      params
-    };
-  }
+/** The board changes season at UTC midnight. Aggregate local usage only up to the scan. */
+export function leaderboardFilters(now = new Date()) {
+  const season = now.getUTCFullYear();
+  const start = new Date(season, 0, 1);
+  const end = new Date(Math.min(now.getTime(), new Date(season + 1, 0, 1).getTime() - 1));
+  // West of UTC a new season can start before local Jan 1. Return empty windows then.
+  const until = new Date(Math.max(start.getTime(), end.getTime()));
+  const since = new Date(Math.max(start.getTime(), until.getTime() - 30 * 86_400_000));
+  return {
+    season,
+    annual: new TimeFilter({ since: start, until, now }),
+    recent: new TimeFilter({ since, until, now })
+  };
 }
