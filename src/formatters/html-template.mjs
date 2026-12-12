@@ -39,8 +39,6 @@ export function renderHtmlTemplate(data) {
   const sub = data.submission || {};
   const session = offline ? null : (data.session || sub.session || null);
   const login = sub.login || session?.login || null;
-  const rawGithubId = sub.id ?? session?.id ?? null;
-  const githubId = Number.isFinite(Number(rawGithubId)) && Number(rawGithubId) > 0 ? Number(rawGithubId) : null;
 
   const season = Number(sub.season || data.windows?.season) || new Date().getUTCFullYear();
   const rank = sub.rank || {};
@@ -50,9 +48,10 @@ export function renderHtmlTemplate(data) {
   const rank30d = rank.d30 ?? null;
   const isSubmitted = Boolean(rankAll || sub.ok || totalUsers);
   const beatVal = beat.all ?? null;
-  const avatarSrc = (isSubmitted && !offline && githubId)
-    ? `https://avatars.githubusercontent.com/u/${githubId}?s=64`
-    : LOGO_DATA_URI;
+  const warnings = Object.entries(registry.collectors || {}).filter(([, info]) => info.warning)
+    .map(([key]) => t.appBreakdown[key] || key).join(', ');
+  const missing = data.physics.tokens.total === 0;
+  const emptyHint = registry.timeFilter?.isAll ? t.appBreakdown.emptyHintAll : t.appBreakdown.emptyHint;
 
   const rankSubtext = [
     rank30d ? (isZh ? `提交前 30 天排位: 第 ${rank30d} 名` : `30 days at submission: #${rank30d}`) : '',
@@ -64,7 +63,7 @@ export function renderHtmlTemplate(data) {
 
   const totalTokens = physics?.tokens?.total || 0;
   const verdicts = t.verdicts || [];
-  const verdict = verdicts.find((v) => totalTokens < v.threshold) || verdicts[verdicts.length - 1] || { title: '赛博炼丹师', comment: 'AI 编程碳排实至名归。' };
+  const verdict = !totalTokens ? { title: t.appBreakdown.noVerdict, comment: emptyHint } : verdicts.find((v) => totalTokens < v.threshold) || verdicts[verdicts.length - 1] || { title: '赛博炼丹师', comment: 'AI 编程碳排实至名归。' };
 
   const w = t.web;
 
@@ -368,6 +367,7 @@ export function renderHtmlTemplate(data) {
     .board-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .board-val { font-variant-numeric: tabular-nums; font-weight: 600; }
 
+    .usage-notice { max-width: 760px; margin: 0 auto 18px; font-size: 14px; line-height: 1.7; text-align: center; }
     .page-footer { margin-top: 26px; font-size: 11px; color: var(--dim); text-align: center; }
   </style>
 </head>
@@ -381,6 +381,8 @@ export function renderHtmlTemplate(data) {
     </div>
   </header>
 
+  ${warnings ? `<p role="status" class="usage-notice">${isZh ? '部分记录读取失败，统计可能偏低。' : 'Some records could not be read. Totals may be low. '}${escapeHtml(warnings)}</p>` : ''}
+  ${missing ? `<p class="usage-notice">${escapeHtml(emptyHint)}</p>` : ''}
   <main class="workbench">
     <!-- 左栏：原始碳排小票 -->
     <div class="col-receipt">
@@ -402,7 +404,7 @@ export function renderHtmlTemplate(data) {
       <div class="slip">
         <div class="panel-head">
           <div class="user-badge">
-            <img src="${avatarSrc}" alt="avatar" class="user-avatar" id="userAvatar">
+            <img src="${LOGO_DATA_URI}" alt="" class="user-avatar" id="userAvatar">
             <div>
               <div class="user-handle">${login ? `@${escapeHtml(login)}` : (isZh ? '本地开发者' : 'Local Developer')}</div>
               <div style="font-size:11px; color:var(--dim);">${escapeHtml(periodSubtitle)}</div>
@@ -428,7 +430,7 @@ export function renderHtmlTemplate(data) {
         <div class="rank-hero">
           <div class="rank-hero-label">${isZh ? '天梯排位状态' : 'LEADERBOARD STATUS'}</div>
           <div class="rank-hero-num" style="font-size:24px; color:var(--dim); padding:10px 0;">${isZh ? '尚未公布排位' : 'NOT SUBMITTED'}</div>
-          <div class="rank-subtext">${isZh ? '无需登录即可保存小票。想上榜时，运行 npx token-carbon --submit --web' : 'Save locally without signing in. To join, run npx token-carbon --submit --web'}</div>
+          <div class="rank-subtext">${missing ? escapeHtml(t.appBreakdown.empty) : isZh ? '无需登录即可保存小票。自愿公开年度汇总可运行 npx token-carbon@latest --submit --web' : 'Save locally without signing in. To publish your yearly summary, run npx token-carbon@latest --submit --web'}</div>
         </div>
         `}
 
@@ -456,12 +458,12 @@ export function renderHtmlTemplate(data) {
         <!-- 实时榜单前列快照 -->
         <div class="board-preview">
           <div class="board-preview-title">
-            <span>${isZh ? '🔥 当前风云榜 TOP 10 对照' : '🔥 LEADERBOARD TOP 10'}</span>
+            <span>${isZh ? '年度榜前 10 · 缓存可能延迟' : 'ANNUAL TOP 10 · CACHED'}</span>
             <a href="https://tokencarbon.si/#board" target="_blank" rel="noopener noreferrer">${isZh ? '查看完整榜单 →' : 'View Full Board →'}</a>
           </div>
           <ol class="board-list" id="boardList">
             ${offline
-              ? `<li class="board-item" style="color:var(--dim); grid-template-columns:1fr;">${isZh ? '纯本地模式（--no-submit），未发起任何网络请求' : 'Offline mode (--no-submit) — no network requests made'}</li>`
+              ? `<li class="board-item" style="color:var(--dim); grid-template-columns:1fr;">${isZh ? '本地预览（--no-submit 或 --dry-run），未联网加载榜单' : 'Local preview (--no-submit or --dry-run). Board requests disabled.'}</li>`
               : isSubmitted
                 ? `<li class="board-item" style="color:var(--dim); grid-template-columns:1fr;">${isZh ? '加载天梯数据中…' : 'Loading board data…'}</li>`
                 : `<li class="board-item" style="color:var(--dim); grid-template-columns:1fr auto;"><span>${isZh ? '默认纯本地展示，不主动联网' : 'Local-only by default (no auto network fetch)'}</span><button type="button" class="btn btn-sm" id="btnLoadBoard">${isZh ? '加载 TOP 10' : 'Load Top 10'}</button></li>`
@@ -531,7 +533,7 @@ export function renderHtmlTemplate(data) {
         const a = document.createElement('a');
         a.href = url; a.download = 'token-carbon-receipt.png'; a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-      } catch (e) { console.error(e); }
+      } catch { alert(${safeJsonForScript(isZh ? '图片导出失败，请试试下载 SVG。' : 'Export failed. Try downloading the SVG.')}); }
     });
 
     document.getElementById('btnCopyImg').addEventListener('click', async () => {
@@ -548,7 +550,9 @@ export function renderHtmlTemplate(data) {
       try {
         await navigator.clipboard.writeText(asciiText);
         flash('btnCopyLabel', ${JSON.stringify(w.copied)});
-      } catch {}
+      } catch {
+        flash('btnCopyLabel', ${JSON.stringify(w.copyFailed)});
+      }
     });
 
     // 2. Right Ranking Ticket Actions
@@ -567,7 +571,7 @@ export function renderHtmlTemplate(data) {
         const a = document.createElement('a');
         a.href = url; a.download = 'token-carbon-ranking-card.png'; a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-      } catch (e) { console.error(e); }
+      } catch { alert(${safeJsonForScript(isZh ? '图片导出失败，请试试下载 SVG。' : 'Export failed. Try downloading the SVG.')}); }
     });
 
     document.getElementById('btnRankingCopyImg').addEventListener('click', async () => {
@@ -608,7 +612,7 @@ export function renderHtmlTemplate(data) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         if (data.offline) {
-          setBoardNote(${safeJsonForScript(isZh ? '纯本地模式（--no-submit），未发起任何网络请求' : 'Offline mode (--no-submit) — no network requests made')});
+          setBoardNote(${safeJsonForScript(isZh ? '本地预览（--no-submit 或 --dry-run），未联网加载榜单' : 'Local preview (--no-submit or --dry-run). Board requests disabled.')});
           return;
         }
         const topList = (data.boards && data.boards.all) ? data.boards.all.slice(0, 10) : [];
@@ -632,7 +636,7 @@ export function renderHtmlTemplate(data) {
 
           const val = document.createElement('span');
           val.className = 'board-val';
-          val.textContent = Number(u.kwh).toFixed(2) + ' kWh';
+          val.textContent = (u.kwh > 0 && u.kwh < 0.01 ? '<0.01' : Number(u.kwh).toFixed(2)) + ' kWh';
 
           li.append(rk, who, val);
           return li;

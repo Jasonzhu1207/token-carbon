@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { createHash } from 'node:crypto';
 import { renderHtmlTemplate } from '../formatters/html-template.mjs';
 import { renderSvgReceipt } from '../formatters/svg-receipt.mjs';
 import { renderRankingSvgReceipt } from '../formatters/ranking-receipt.mjs';
@@ -20,7 +21,12 @@ function sanitizeSessionMeta(s) {
 
 function sanitizeSubmission(sub) {
   if (!sub || typeof sub !== 'object') return null;
-  const { session, ...rest } = sub;
+  const { session } = sub;
+  const rest = {};
+  for (const field of ['ok', 'first', 'login', 'id', 'rank', 'beat', 'totalUsers', 'totals', 'season',
+    'submittedDay', 'kwh', 'tokens', 'turns', 'days', 'agents']) {
+    if (sub[field] != null) rest[field] = sub[field];
+  }
   const safeSession = sanitizeSessionMeta(session);
   return {
     ...rest,
@@ -47,6 +53,7 @@ function buildPublicApiData(data) {
  * @param {number} [options.port=4321]
  * @param {Object|null} [options.submission=null]
  * @param {boolean} [options.offline=false]
+ * @param {Object} [options.customPaths]
  * @param {boolean} [options.openBrowser=true]
  */
 export async function startWebPreview(initialData, options = {}) {
@@ -55,7 +62,7 @@ export async function startWebPreview(initialData, options = {}) {
     : 4321;
   const offline = Boolean(options.offline);
   const shouldOpenBrowser = options.openBrowser !== false && !process.env.TOKEN_CARBON_NO_BROWSER;
-  const registry = new CollectorRegistry();
+  const registry = new CollectorRegistry(options.customPaths);
 
   const safeSubmission = sanitizeSubmission(options.submission || initialData.submission || null);
   const rawSession = offline ? null : initialData.session;
@@ -70,43 +77,66 @@ export async function startWebPreview(initialData, options = {}) {
 
   const ALLOWED_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
+  let lastRange;
+  async function forRange(params, i18n) {
+    const where = ['days', 'year', 'since', 'until', 'all'];
+    if (!where.some(key => params.has(key))) return { ...previewData, i18n };
+    const fields = {};
+    for (const key of where) {
+      if (!params.has(key)) continue;
+      const value = params.get(key);
+      if (params.getAll(key).length !== 1) throw new RangeError();
+      if (key === 'days' || key === 'year') {
+        if (!/^\d+$/.test(value)) throw new RangeError();
+        fields[key] = Number(value);
+      } else if (key === 'all') {
+        if (value !== 'true' && value !== 'false') throw new RangeError();
+        fields.all = value === 'true';
+      } else {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new RangeError();
+        fields[key] = value;
+      }
+    }
+    const timeFilter = new TimeFilter({ ...fields, now: initialData.timeFilter?.now });
+    const key = JSON.stringify(fields);
+    if (lastRange?.key !== key) {
+      if (lastRange?.pending) return null;
+      const state = { key, pending: true };
+      // Coalesce downloads, language switches and concurrent requests for the same data.
+      state.promise = registry.collectAll(timeFilter).then(reg => {
+        const physics = calculatePhysics(reg.tokens);
+        return { ...previewData, registry: reg, physics, equivalents: calculateEquivalents(physics), timeFilter };
+      }).finally(() => { state.pending = false; });
+      lastRange = state;
+    }
+    return { ...await lastRange.promise, i18n };
+  }
+
   const server = http.createServer(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     try {
       const parsedUrl = new URL(req.url, `http://${req.headers.host || '127.0.0.1'}`);
-      if (req.headers.host && !ALLOWED_HOSTS.has(parsedUrl.hostname.toLowerCase())) {
+      if (!req.headers.host || !ALLOWED_HOSTS.has(parsedUrl.hostname.toLowerCase()) ||
+          parsedUrl.host !== req.headers.host.toLowerCase() || !req.url.startsWith('/') ||
+          req.headers['sec-fetch-site'] === 'cross-site' ||
+          (req.headers.origin && req.headers.origin !== parsedUrl.origin)) {
         res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Forbidden');
         return;
       }
 
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        res.writeHead(405, { Allow: 'GET, HEAD' }).end();
+        return;
+      }
       if (parsedUrl.pathname === '/favicon.ico' || parsedUrl.pathname === '/favicon.png') {
         const buf = Buffer.from(FAVICON_DATA_URI.split(',')[1], 'base64');
         res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
         res.end(buf);
-        return;
-      }
-
-      if (parsedUrl.pathname === '/api/data') {
-        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-        res.end(JSON.stringify(buildPublicApiData(previewData), null, 2));
-        return;
-      }
-
-      if (parsedUrl.pathname === '/receipt.svg') {
-        const langParam = parsedUrl.searchParams.get('lang') || previewData.i18n.lang;
-        const i18n = getI18n(langParam);
-        const svg = renderSvgReceipt({ ...previewData, i18n });
-        res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8' });
-        res.end(svg);
-        return;
-      }
-
-      if (parsedUrl.pathname === '/ranking.svg') {
-        const langParam = parsedUrl.searchParams.get('lang') || previewData.i18n.lang;
-        const i18n = getI18n(langParam);
-        const svg = renderRankingSvgReceipt({ ...previewData, i18n });
-        res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8' });
-        res.end(svg);
         return;
       }
 
@@ -128,49 +158,41 @@ export async function startWebPreview(initialData, options = {}) {
         return;
       }
 
-      // 允许动态语言与时间范围传参
-      const langParam = parsedUrl.searchParams.get('lang') || previewData.i18n.lang;
-      const daysParam = parsedUrl.searchParams.get('days');
-      const allParam = parsedUrl.searchParams.get('all');
-      const sinceParam = parsedUrl.searchParams.get('since');
-      const untilParam = parsedUrl.searchParams.get('until');
-
-      let currentData = previewData;
-      const hasCustomTimeFilter = (daysParam !== null || allParam !== null || sinceParam !== null || untilParam !== null);
-
-      if (hasCustomTimeFilter) {
-        const i18n = getI18n(langParam);
-        const filter = new TimeFilter({
-          all: allParam === 'true',
-          days: daysParam ? Number(daysParam) : undefined,
-          since: sinceParam,
-          until: untilParam
-        });
-        const regData = await registry.collectAll(filter);
-        const physics = calculatePhysics(regData.tokens);
-        const equivalents = calculateEquivalents(physics);
-        currentData = {
-          registry: regData,
-          physics,
-          equivalents,
-          i18n,
-          timeFilter: filter,
-          submission: safeSubmission,
-          session: safeSession,
-          offline
-        };
-      } else if (langParam !== previewData.i18n.lang) {
-        // 仅切换语言，复用已采集的数据与时间过滤器，避免丢失原有过滤与无谓重新扫描
-        const i18n = getI18n(langParam);
-        currentData = { ...previewData, i18n };
+      const pathname = parsedUrl.pathname;
+      if (!['/', '/index.html', '/receipt.svg', '/ranking.svg', '/api/data'].includes(pathname)) {
+        res.writeHead(404).end();
+        return;
+      }
+      const i18n = getI18n(parsedUrl.searchParams.get('lang') || previewData.i18n.lang);
+      const current = await forRange(parsedUrl.searchParams, i18n);
+      if (!current) {
+        res.writeHead(429, { 'Retry-After': '5' }).end('Another local scan is in progress');
+        return;
+      }
+      if (pathname === '/api/data') {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify(buildPublicApiData(current), null, 2));
+        return;
+      }
+      if (pathname === '/receipt.svg' || pathname === '/ranking.svg') {
+        const render = pathname === '/receipt.svg' ? renderSvgReceipt : renderRankingSvgReceipt;
+        res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8' });
+        res.end(render(current));
+        return;
       }
 
-      const html = renderHtmlTemplate(currentData);
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      const html = renderHtmlTemplate(current);
+      const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1] || '';
+      const digest = createHash('sha256').update(script.replace(/\r\n?/g, '\n')).digest('base64');
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Security-Policy': `default-src 'none'; script-src 'sha256-${digest}'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`
+      });
       res.end(html);
     } catch (err) {
-      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end(`Internal Server Error: ${err.message}`);
+      const bad = err instanceof RangeError || err.code === 'ERR_INVALID_URL';
+      res.writeHead(bad ? 400 : 500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end(bad ? 'Invalid URL or time range' : 'Could not create the preview');
     }
   });
 

@@ -1,5 +1,5 @@
 /**
- * 现实生活与极客黑色幽默等价换算器
+ * 趣味换算使用的固定场景假设，未计入生命周期排放。
  */
 
 export const EQUIVALENT_FACTORS = {
@@ -16,7 +16,7 @@ export const EQUIVALENT_FACTORS = {
   // 150 名乘客均摊: 单客 60.0 g CO2/人·公里
   A320_PASSENGER_G_PER_KM: 60.0,
 
-  // 成年阔叶树吸收 (联合国粮农组织基准):
+  // 树木年吸收量假设:
   // 每年净固碳 21.77 kg CO2 (59.64 g / 天)
   TREE_KG_PER_YEAR: 21.77,
   TREE_G_PER_DAY: 59.64,
@@ -70,7 +70,7 @@ export function calculateEquivalents(physics) {
     },
     phoneCharges: {
       value: phoneCharges,
-      formatted: Math.round(phoneCharges).toLocaleString()
+      formatted: Math.round(phoneCharges).toLocaleString('en-US')
     },
     savings: {
       kwh: physics.savings.kwh,

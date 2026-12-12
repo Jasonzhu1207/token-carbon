@@ -60,7 +60,48 @@ function parseArgs(args) {
   return options;
 }
 
-function showHelp() {
+function showHelp(lang) {
+  if (getI18n(lang).lang === 'en') {
+    console.log(`
+token-carbon - estimate energy and carbon from local AI coding logs
+
+Usage
+  token-carbon [options]                 Current local year by default
+
+Choose a period
+  -a, --all                              All available history
+  -d, --days <N>                         Last N × 24 hours
+  -y, --year <YYYY>                      Local calendar year
+  --since <YYYY-MM-DD>                   From local midnight
+  --until <YYYY-MM-DD>                   Through the end of this local day
+
+Output
+  -w, --web                              Open a 127.0.0.1 preview with PNG and SVG
+  -p, --port <port>                      Preferred preview port (default 4321)
+  --export, --svg <path>                 Write an SVG file
+  --json                                 Print the local result as JSON
+  -l, --lang <zh|en>                     Override the system language
+  --no-color                             Disable terminal colors
+  -v, --version                          Print the version
+  -h, --help                             Show this help
+
+Optional public board
+  --no-submit                            Stay local and skip the upload prompt
+  --dry-run                              Show the submission payload without sending it
+  --submit                               Submit this year and the prior 30 days within it
+  --device                               Use GitHub device sign-in for the first submission
+  --logout                               Clear the CLI session only
+
+Interactive submission requires an explicit yes. Public fields and withdrawal:
+  https://tokencarbon.si/#privacy
+
+Examples
+  npx token-carbon@latest --no-submit --web
+  npx token-carbon@latest --days 7 --no-submit
+  npx token-carbon@latest --export ./carbon-receipt.svg
+`);
+    return;
+  }
   console.log(`
 token-carbon - 把 AI 编程工具的 token 用量折成电和碳，打成一张小票
 
@@ -88,18 +129,18 @@ token-carbon - 把 AI 编程工具的 token 用量折成电和碳，打成一张
 
 排行榜 (Leaderboard，默认不上榜，输入 y 才同意):
   --submit               上传本年度和提交前 30 天的汇总，首次需要 GitHub 登录
-  --no-submit            不问，也不上传 (完全本地，不发起网络请求)
+  --no-submit            不问，也不上传 (统计在本机完成)
   --dry-run              只看会上传什么，不发送
   --device               用验证码登录 (SSH、无图形界面时默认就是这个)
   --logout               退出登录，删掉本地会话 (榜上的数字不受影响)
   (管道、--json、--export 等非交互环境默认不询问)
 
 示例 (Examples):
-  npx token-carbon
-  npx token-carbon --no-submit --web
-  npx token-carbon --days 7
-  npx token-carbon --all --web
-  npx token-carbon --export ./carbon-receipt.svg
+  npx token-carbon@latest
+  npx token-carbon@latest --no-submit --web
+  npx token-carbon@latest --days 7
+  npx token-carbon@latest --all --web
+  npx token-carbon@latest --export ./carbon-receipt.svg
 `);
 }
 
@@ -119,8 +160,15 @@ async function main() {
   }
 
   if (options.help) {
-    showHelp();
+    showHelp(options.lang);
     process.exit(0);
+  }
+
+  const [major, minor] = process.versions.node.split('.').map(Number);
+  if (major < 22 || (major === 22 && minor < 15)) {
+    console.error('Requires Node.js ≥ 22.15.0 / 请升级 Node.js 至 22.15.0 或更高版本');
+    process.exitCode = 1;
+    return;
   }
 
   if (options.logout) {
@@ -147,7 +195,8 @@ async function main() {
     } finally {
       if (showProgress) process.stderr.write('\r\x1b[2K');
     }
-    const warnings = Object.entries(data.registry.collectors).filter(([, c]) => c.warning).map(([key]) => key);
+    const warnings = Object.entries(data.registry.collectors)
+      .filter(([key, c]) => c.warning || data.windows?.annual.collectors[key]?.warning).map(([key]) => key);
     if (warnings.length && !options.json) {
       console.error(zh ? '部分日志无法读取，结果可能偏低' : 'Some logs could not be read. Totals may be low.', warnings.join(', '));
     }

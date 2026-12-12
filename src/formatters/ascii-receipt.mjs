@@ -246,7 +246,11 @@ export function renderAsciiReceipt(data, options = {}) {
   }
 
   lines.push(padCenter('------------------------------------------------------', W));
-  for (const l of wrapText(chosenVerdict.comment, W - 4)) lines.push('  ' + l);
+  if (totalTok) {
+    for (const l of wrapText(chosenVerdict.comment, W - 4)) lines.push('  ' + l);
+  } else {
+    lines.push(padCenter(t.appBreakdown.noVerdict, W));
+  }
   lines.push(padCenter('------------------------------------------------------', W));
   lines.push('');
 

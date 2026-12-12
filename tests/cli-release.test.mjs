@@ -4,9 +4,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { runVibeCarbon, renderHtmlTemplate, renderSvgReceipt, renderRankingSvgReceipt } from '../src/index.mjs';
+import { startWebPreview, runVibeCarbon, renderHtmlTemplate, renderSvgReceipt, renderRankingSvgReceipt } from '../src/index.mjs';
 import { AGENT_KEYS } from '../src/leaderboard/agents.mjs';
-import { buildSubmission } from '../src/leaderboard/client.mjs';
+import { apiBase, buildSubmission } from '../src/leaderboard/client.mjs';
 import fs from 'node:fs';
 
 test('CLI rejects invalid options before reading logs and skips auth for an empty year', t => {
@@ -65,4 +65,62 @@ test('Receipt follows the selection, ranking follows the published year even whe
   assert.match(saved, /Codex.*100%/);
   assert.match(saved, /7 轮/);
   assert.doesNotMatch(saved, /private|NaN|Claude Code/);
+});
+
+test('local preview applies the same filter to downloads and JSON without exposing authentication material', async t => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'tc-web-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const customPaths = Object.fromEntries(AGENT_KEYS.map(k => [k, path.join(dir,k)]));
+  const folder = path.join(customPaths.claude, 'projects');
+  fs.mkdirSync(folder, { recursive: true });
+  const file = path.join(folder, 'sample.jsonl');
+  fs.writeFileSync(file, [2, 6].map((month, index) => JSON.stringify({
+    type: 'assistant', timestamp: new Date(2025,month,1,1).toISOString(),
+    message: { id: String(index), model: 'sample-model', usage: { input_tokens: 120_000, output_tokens: 0 } }
+  })).join('\n'));
+  const now = new Date(2025,6,2,12);
+  const data = await runVibeCarbon({ customPaths, now, lang:'en' });
+  const preview = await startWebPreview(data, {
+    port: 0, openBrowser: false, offline: true, customPaths,
+    submission: { ok: true, login: 'Alice', secret: 'not-public', session: { login:'Alice', session:'not-public' } }
+  });
+  t.after(() => preview.server.close());
+  const get = (suffix, opts) => fetch(preview.url + suffix, opts);
+  const selected = await get('/api/data?days=7');
+  const json = await selected.json();
+  assert.equal(json.registry.tokens.total, 120_000);
+  assert.ok(!JSON.stringify(json).includes('not-public'));
+  fs.unlinkSync(file);
+  const html = await get('/?days=7&lang=zh');
+  assert.match(html.headers.get('content-security-policy'), /script-src 'sha256-/);
+  assert.equal(html.headers.get('cache-control'), 'no-store');
+  assert.equal(html.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal(html.headers.get('cross-origin-resource-policy'), 'same-origin');
+  assert.match(await html.text(), /120,000 TOK/);
+  assert.match(await (await get('/receipt.svg?days=7')).text(), /120,000 TOK/);
+  assert.match(await (await get('/receipt.svg')).text(), /240,000 TOK/);
+  for (const q of ['days=a','days=1&days=2','since=2025-02-30','year=2026&all=true','until=tomorrow']) {
+    assert.equal((await get('/?' + q)).status, 400, q);
+  }
+  assert.equal((await get('/api/data', { headers: { Origin:'https://example.net' } })).status, 403);
+  assert.equal((await get('/api/data', { method:'POST' })).status, 405);
+  assert.equal((await get('/unknown')).status, 404);
+});
+
+test('API overrides require HTTPS except for loopback and the CLI has English help', t => {
+  const api = process.env.TOKEN_CARBON_API;
+  t.after(() => {
+    if (api === undefined) delete process.env.TOKEN_CARBON_API;
+    else process.env.TOKEN_CARBON_API = api;
+  });
+  for (const example of ['http://example.net', 'file:///tmp/dev', 'https://example.net?foo=1']) {
+    process.env.TOKEN_CARBON_API = example;
+    assert.throws(apiBase, /HTTPS/);
+  }
+  process.env.TOKEN_CARBON_API = 'http://127.0.0.1:8080/';
+  assert.equal(apiBase(), 'http://127.0.0.1:8080');
+  const help = spawnSync(process.execPath, ['./bin/token-carbon.mjs', '--lang', 'en', '--help'], { encoding:'utf8' });
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /Stay local/);
+  assert.match(help.stdout, /tokencarbon\.si\/#privacy/);
 });

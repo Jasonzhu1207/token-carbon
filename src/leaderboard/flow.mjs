@@ -113,7 +113,10 @@ export async function joinLeaderboard(data, { dryRun = false, device = false } =
     if (res.ok || duplicate) {
       if (duplicate) console.log(t.alreadyToday);
       const result = duplicate ? await getProfile(session.session) : res.result;
-      if (!result) return null;
+      if (!result) {
+        console.log(t.missingSaved);
+        return null;
+      }
       const { rank, totalUsers, beat, season = payload.season } = result;
       if (!duplicate) console.log(t.submitted(result.login));
       console.log(rank?.all ? t.rankLine(season, rank.all, rank.d30, totalUsers, beat?.all) : t.rankUnknown(totalUsers));
@@ -122,6 +125,7 @@ export async function joinLeaderboard(data, { dryRun = false, device = false } =
       return { ...result, season, id: session.id, login: result.login || session.login };
     }
     if (res.code === 'daily_capacity_reached') console.log(t.capacity);
+    else if (res.code === 'rate_limited') console.log(t.limited);
     else if (res.code === 'season_mismatch') console.log(t.wrongSeason);
     else if (res.code === 'banned') console.log(t.banned);
     else if (res.code === 'unauthorized') { clearSession(); console.log(t.sessionExpired); }

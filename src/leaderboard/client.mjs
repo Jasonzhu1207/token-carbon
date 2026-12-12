@@ -13,7 +13,13 @@ export const DEFAULT_API_BASE = 'https://tokencarbon.si';
 const LEGACY_WORKERS_DEV_RE = /^https:\/\/token-carbon\.[a-z0-9-]+\.workers\.dev$/;
 
 export function apiBase() {
-  return (process.env.TOKEN_CARBON_API || DEFAULT_API_BASE).replace(/\/+$/, '');
+  const url = new URL(process.env.TOKEN_CARBON_API || DEFAULT_API_BASE);
+  const local = ['127.0.0.1', '[::1]', 'localhost'].includes(url.hostname);
+  if ((url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) ||
+      url.username || url.password || url.search || url.hash) {
+    throw new Error('TOKEN_CARBON_API must use HTTPS or local loopback');
+  }
+  return url.href.replace(/\/+$/, '');
 }
 
 function sessionFile() {
@@ -31,8 +37,14 @@ export function loadSession() {
 
 function saveSession(s) {
   const file = sessionFile();
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(s), { mode: 0o600 });
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  const temp = `${file}.${crypto.randomUUID()}.tmp`;
+  try {
+    fs.writeFileSync(temp, JSON.stringify(s), { flag: 'wx', mode: 0o600 });
+    fs.renameSync(temp, file);
+  } finally {
+    try { fs.unlinkSync(temp); } catch {}
+  }
 }
 
 export function clearSession() {
@@ -50,7 +62,9 @@ export function openBrowser(url) {
   const [cmd, args] = process.platform === 'win32' ? ['rundll32.exe', ['url.dll,FileProtocolHandler', url]]
     : process.platform === 'darwin' ? ['open', [url]]
     : ['xdg-open', [url]];
-  return new Promise(resolve => execFile(cmd, args, { windowsHide: true }, err => resolve(!err)));
+  const target = new URL(url);
+  if (!['http:', 'https:'].includes(target.protocol)) return false;
+  return new Promise(resolve => execFile(cmd, args, { windowsHide: true, timeout: 10000 }, err => resolve(!err)));
 }
 
 // 网络再差也不能让小票之后的流程卡住
@@ -61,7 +75,7 @@ async function githubForm(url, params) {
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
-    body: new URLSearchParams(params),
+    body: new URLSearchParams(params), redirect: 'error',
     signal: AbortSignal.timeout(NET_TIMEOUT_MS)
   });
   return res.json();
@@ -106,7 +120,7 @@ async function apiPost(pathname, body, session) {
   const res = await fetch(`${apiBase()}${pathname}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...(session ? { authorization: `Bearer ${session}` } : {}) },
-    body: JSON.stringify(body),
+    body: JSON.stringify(body), redirect: 'error',
     signal: AbortSignal.timeout(NET_TIMEOUT_MS)
   });
   let data = null;
@@ -130,11 +144,15 @@ export async function webLogin(onStart, { timeoutMs = 5 * 60 * 1000 } = {}) {
   let server;
   const result = new Promise((resolve, reject) => {
     server = http.createServer((req, res) => {
+      if (req.method !== 'GET' || req.headers.host !== `127.0.0.1:${server.address().port}` || !req.url.startsWith('/callback?')) {
+        res.writeHead(404).end();
+        return;
+      }
       const u = new URL(req.url, 'http://127.0.0.1');
       if (u.pathname !== '/callback') { res.writeHead(404).end(); return; }
       const ticket = u.searchParams.get('ticket');
       const error = u.searchParams.get('error');
-      const send = (ok, msg) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(callbackPage(ok, msg));
+      const send = (ok, msg) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }).end(callbackPage(ok, msg));
       if (ticket) { send(true, '登录好了，回终端吧，这个页面可以关了。<br>Signed in. Head back to the terminal; you can close this tab.'); resolve({ ticket }); }
       else { send(false, '没登录上，回终端看看提示。<br>Sign-in didn\'t finish. Check the terminal.'); reject(new Error(error === 'access_denied' ? 'access_denied' : error === 'banned' ? 'banned' : 'web_login_failed')); }
     });
@@ -233,7 +251,7 @@ export async function buildSubmission(data, registry) {
 
 export async function getProfile(session) {
   const res = await fetch(`${apiBase()}/api/me`, {
-    headers: { authorization: `Bearer ${session}` },
+    redirect: 'error', headers: { authorization: `Bearer ${session}` },
     signal: AbortSignal.timeout(NET_TIMEOUT_MS)
   });
   if (!res.ok) return null;

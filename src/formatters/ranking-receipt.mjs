@@ -119,7 +119,7 @@ export function renderRankingSvgReceipt(data) {
   // Verdict
   const totalTokens = physics?.tokens?.total || 0;
   const verdicts = i18n?.t?.verdicts || [];
-  const verdict = verdicts.find((v) => totalTokens < v.threshold) || verdicts[verdicts.length - 1] || { title: '赛博炼丹师', comment: 'AI 编程碳排实至名归。' };
+  const verdict = totalTokens === 0 ? { title: i18n.t.appBreakdown.noVerdict, comment: i18n.t.appBreakdown.empty } : verdicts.find((v) => totalTokens < v.threshold) || verdicts[verdicts.length - 1] || { title: '赛博炼丹师', comment: 'AI 编程碳排实至名归。' };
 
   // App breakdown summary
   let topAppStr = '';
@@ -170,7 +170,7 @@ export function renderRankingSvgReceipt(data) {
     const subStandingText = rank30d && totalUsers
       ? (isZh ? `( 提交前 30 天第 ${rank30d} 名 · 年度共 ${totalUsers} 人 )` : `( 30 days at submission #${rank30d} · annual n=${totalUsers} )`)
       : totalUsers
-        ? (isZh ? `( 榜上共 ${totalUsers} 人 )` : `( Total ${totalUsers} people on board )`)
+        ? (isZh ? `( 榜上共 ${totalUsers} 人 )` : `( Participants: ${totalUsers} )`)
         : '';
     if (subStandingText) {
       addRow('center', { text: subStandingText, size: 11, fill: '#77736a', gap: 16 });
@@ -188,7 +188,7 @@ export function renderRankingSvgReceipt(data) {
       : (registry?.timeFilter?.label || `Year ${season}`);
     addRow('center', { text: isZh ? `[ ${localPeriod}本地战报 ]` : `[ ${localPeriod.toUpperCase()} LOCAL SUMMARY ]`, size: 12, weight: 'bold', fill: '#0284c7', gap: 38 });
     addRow('center', { text: isZh ? '尚未上榜' : 'UNRANKED', size: 28, weight: '900', fill: '#77736a', gap: 24 });
-    addRow('center', { text: isZh ? '运行 npx token-carbon@latest --submit 上榜' : 'Rank with npx token-carbon@latest --submit', size: 11, fill: '#77736a', gap: 18 });
+    addRow('center', { text: !totalTokens ? i18n.t.appBreakdown.noVerdict : isZh ? '运行 npx token-carbon@latest --submit 上榜' : 'Rank with npx token-carbon@latest --submit', size: 11, fill: '#77736a', gap: 18 });
   }
   addRow('divider', { style: 'dash', gap: 22 });
 

@@ -1,25 +1,24 @@
 /**
- * 物理核算模型与智算中心能耗常数
- * 基准参考: EcoLogits v3, IEA (国际能源署) 2024 AI 能耗基准报告,
- * 结合现代超大规模数据中心集群 (H100/H200/B200) 混合推理能效与热力学守恒律。
+ * Project assumptions for a comparable, illustrative estimate. Neither provider
+ * measurements nor an industry average. See the method and units in the README.
  */
 
 export const CONSTANTS = {
   // 单 Token 功耗常数 (Wh / 1000 tokens)
   K_IN_WH_PER_1K: 0.50,         // 输入 Prompt: 0.50 Wh / 1k (0.00050 Wh/token)
-  K_OUT_WH_PER_1K: 3.00,        // 输出 Completion: 3.00 Wh / 1k (0.00300 Wh/token, 约 6 倍输入能耗，受制于 HBM 内存带宽墙)
-  K_CACHE_READ_WH_PER_1K: 0.08, // KV Cache 命中读取: 0.08 Wh / 1k (0.00008 Wh/token, 仅有点积无重算)
+  K_OUT_WH_PER_1K: 3.00,        // 输出 Completion: 3.00 Wh / 1k (0.00300 Wh/token, 假设为未缓存输入的 6 倍)
+  K_CACHE_READ_WH_PER_1K: 0.08, // KV Cache 命中读取: 0.08 Wh / 1k (0.00008 Wh/token, 估算)
   K_CACHE_WRITE_WH_PER_1K: 0.55,// KV Cache 写入序列化: 0.55 Wh / 1k (0.00055 Wh/token)
 
   // 数据中心环境物理量
-  PUE: 1.20,                    // 现代化超算智算中心全面制冷开销系数 (PUE = 1.20)
-  CARBON_INTENSITY_G_PER_KWH: 410, // 全球智算中心混合电网碳强度 (410 g CO2e / kWh)
+  PUE: 1.20,                    // 设施耗电乘数 (PUE = 1.20)
+  CARBON_INTENSITY_G_PER_KWH: 410, // 假设电网碳强度 (410 g CO2e / kWh)
   JOULES_PER_KWH: 3_600_000,    // 1 kWh = 3.6 MJ
   KCAL_PER_KWH: 860.421,        // 1 kWh = 860.421 kcal
 };
 
 /**
- * 精确计算 AI 推理消耗能量与碳足迹
+ * 估算 AI 推理的能量与碳足迹
  * @param {Object} tokens
  * @param {number} tokens.input - 总输入 Token (含缓存)
  * @param {number} tokens.output - 输出 Token

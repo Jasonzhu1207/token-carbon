@@ -43,7 +43,7 @@ export function renderSvgReceipt(data) {
   if (t.header.storeBranch) addRow('center', { text: t.header.storeBranch, size: 12, fill: '#666', gap: 20 });
   addRow('divider', { style: 'double', gap: 18 });
 
-  const nowStr = formatLocalDateTime();
+  const nowStr = formatLocalDateTime(data.printedAt);
   const orderId = `VC-${Math.abs(physics.tokens.total).toString(16).toUpperCase().padStart(8, '0')}`;
   const periodLabel = lang === 'zh' ? registry.timeFilter.labelZh : registry.timeFilter.label;
 
@@ -57,7 +57,7 @@ export function renderSvgReceipt(data) {
   addRow('twoEnds', { left: `${t.table.item} / ${t.table.qty}`, right: t.table.cost, size: 12, weight: 'bold', gap: 18 });
   addRow('divider', { style: 'dash', gap: 18 });
 
-  const fmtTok = (n) => n.toLocaleString();
+  const fmtTok = (n) => n.toLocaleString('en-US');
   const fmtWh = (wh) => (wh < 1000 ? `${wh.toFixed(1)} Wh` : `${(wh / 1000).toFixed(2)} kWh`);
 
   const inWh = (physics.tokens.uncachedInput * CONSTANTS.K_IN_WH_PER_1K) / 1000;
@@ -123,6 +123,8 @@ export function renderSvgReceipt(data) {
     }
   }
 
+  if (!totalTok) chosenVerdict = { title: t.appBreakdown.noVerdict, comment:
+    registry.timeFilter?.isAll ? t.appBreakdown.emptyHintAll : t.appBreakdown.emptyHint };
   addRow('divider', { style: 'dash', gap: 18 });
   addRow('center', { text: `[ ${chosenVerdict.title} ]`, size: 14, weight: 'bold', fill: '#b45309', gap: 22 });
 
