@@ -38,6 +38,7 @@ nav a { padding:10px 0; text-decoration:none }
 h1 { font-size:clamp(46px,5.55vw,72px); line-height:1.18; letter-spacing:-.045em; margin:17px 0 22px; font-weight:850 }
 :lang(en) h1 { font-size:clamp(40px,5.25vw,66px); line-height:1.055; letter-spacing:-.055em }
 .deck { font-size:18px; max-width:29em; line-height:1.8; color:#404239; text-wrap:pretty }
+.deck:lang(zh) span { display:block }
 .run { margin-block:32px 22px; max-width:570px }
 .step { margin-bottom:9px; font-size:14px; font-weight:650 }
 .step span:last-child { font:13px var(--mono); color:var(--soft) }
@@ -47,9 +48,11 @@ h1 { font-size:clamp(46px,5.55vw,72px); line-height:1.18; letter-spacing:-.045em
 .command code::before { content:"$"; margin-right:11px; color:#e99578; user-select:none }
 .copy { color:#29251c; background:#fff8e9; padding:0 16px; line-height:42px; border-radius:4px; font-size:14px; font-weight:700; flex:none }
 .copy:hover { background:#f9d7c6 }
-.hint { margin-top:9px; color:var(--soft); font-size:13px }
+.hint { margin-top:9px; color:var(--soft); font-size:13px; text-wrap:balance }
 .support { max-width:560px; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; font-size:14px }
 .support strong { font-size:14px }
+.hint span { display:inline-block }
+.more-tools::before { content:"· " }
 .support .muted { font-size:13px }
 .muted, .sub, #scope, .board-meta, .account p { color:var(--soft) }
 .sample-area { display:grid; place-items:center; padding:10px 0 0; position:relative }
@@ -203,6 +206,8 @@ body:has(dialog[open]) { overflow:hidden }
   .copy { font-size:13px; padding-inline:10px }
   .support, .support strong, .hint { font-size:13px }
   .support { gap:3px; text-wrap:balance }
+  .more-tools { display:block }
+  .more-tools::before { content:none }
   .command code, .deck { text-wrap:balance }
   .support strong, .support .muted { width:100% }
   #sample { width:min(85%,274px) }
@@ -242,6 +247,7 @@ body:has(dialog[open]) { overflow:hidden }
   .board-controls { align-items:center; flex-direction:column-reverse; gap:3px }
   .tabs button { padding:10px 0 }
   .board .tools { flex-wrap:wrap }
+  .deck:lang(zh) { font-size:15px }
   .step, .step span:last-child { font-size:12px }
   .command code { font-size:12px }
   .ticket-row { font-size:11px }
