@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 928" width="480" height="928">
+  <defs>
+    <filter id="paper-shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.12" />
+    </filter>
+  </defs>
+  <style>
+    text { font-family: 'JetBrains Mono', 'Courier New', ui-monospace, monospace, sans-serif; }
+  </style>
+  <!-- 背景纸张与撕边 -->
+  <path d="M 0,0 L 5,6 L 10,0 L 15,6 L 20,0 L 25,6 L 30,0 L 35,6 L 40,0 L 45,6 L 50,0 L 55,6 L 60,0 L 65,6 L 70,0 L 75,6 L 80,0 L 85,6 L 90,0 L 95,6 L 100,0 L 105,6 L 110,0 L 115,6 L 120,0 L 125,6 L 130,0 L 135,6 L 140,0 L 145,6 L 150,0 L 155,6 L 160,0 L 165,6 L 170,0 L 175,6 L 180,0 L 185,6 L 190,0 L 195,6 L 200,0 L 205,6 L 210,0 L 215,6 L 220,0 L 225,6 L 230,0 L 235,6 L 240,0 L 245,6 L 250,0 L 255,6 L 260,0 L 265,6 L 270,0 L 275,6 L 280,0 L 285,6 L 290,0 L 295,6 L 300,0 L 305,6 L 310,0 L 315,6 L 320,0 L 325,6 L 330,0 L 335,6 L 340,0 L 345,6 L 350,0 L 355,6 L 360,0 L 365,6 L 370,0 L 375,6 L 380,0 L 385,6 L 390,0 L 395,6 L 400,0 L 405,6 L 410,0 L 415,6 L 420,0 L 425,6 L 430,0 L 435,6 L 440,0 L 445,6 L 450,0 L 455,6 L 460,0 L 465,6 L 470,0 L 475,6 L 480,0 L 480,0 L 480,928  L 480,928 L 475,922 L 470,928 L 470,928 L 465,922 L 460,928 L 460,928 L 455,922 L 450,928 L 450,928 L 445,922 L 440,928 L 440,928 L 435,922 L 430,928 L 430,928 L 425,922 L 420,928 L 420,928 L 415,922 L 410,928 L 410,928 L 405,922 L 400,928 L 400,928 L 395,922 L 390,928 L 390,928 L 385,922 L 380,928 L 380,928 L 375,922 L 370,928 L 370,928 L 365,922 L 360,928 L 360,928 L 355,922 L 350,928 L 350,928 L 345,922 L 340,928 L 340,928 L 335,922 L 330,928 L 330,928 L 325,922 L 320,928 L 320,928 L 315,922 L 310,928 L 310,928 L 305,922 L 300,928 L 300,928 L 295,922 L 290,928 L 290,928 L 285,922 L 280,928 L 280,928 L 275,922 L 270,928 L 270,928 L 265,922 L 260,928 L 260,928 L 255,922 L 250,928 L 250,928 L 245,922 L 240,928 L 240,928 L 235,922 L 230,928 L 230,928 L 225,922 L 220,928 L 220,928 L 215,922 L 210,928 L 210,928 L 205,922 L 200,928 L 200,928 L 195,922 L 190,928 L 190,928 L 185,922 L 180,928 L 180,928 L 175,922 L 170,928 L 170,928 L 165,922 L 160,928 L 160,928 L 155,922 L 150,928 L 150,928 L 145,922 L 140,928 L 140,928 L 135,922 L 130,928 L 130,928 L 125,922 L 120,928 L 120,928 L 115,922 L 110,928 L 110,928 L 105,922 L 100,928 L 100,928 L 95,922 L 90,928 L 90,928 L 85,922 L 80,928 L 80,928 L 75,922 L 70,928 L 70,928 L 65,922 L 60,928 L 60,928 L 55,922 L 50,928 L 50,928 L 45,922 L 40,928 L 40,928 L 35,922 L 30,928 L 30,928 L 25,922 L 20,928 L 20,928 L 15,922 L 10,928 L 10,928 L 5,922 L 0,928  Z" fill="#faf9f6" filter="url(#paper-shadow)" stroke="#eae8e2" stroke-width="1" />
+  <!-- 小票内容 -->
+  <text x="240" y="50" text-anchor="middle" font-size="18" font-weight="bold" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">VIBE CODING CARBON FOOTPRINT</text>
+<line x1="24" y1="74" x2="456" y2="74" stroke="#999" stroke-width="2"  />
+
+          <text x="24" y="92" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">ORDER #:</text>
+          <text x="456" y="92" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">VC-02104260</text>
+
+          <text x="24" y="110" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">PERIOD:</text>
+          <text x="456" y="110" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">2026 sample · fictional data</text>
+
+          <text x="24" y="128" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">PRINTED:</text>
+          <text x="456" y="128" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">2026-12-12 18:20:26</text>
+
+          <text x="24" y="146" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">CASHIER:</text>
+          <text x="456" y="146" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">your Enter key</text>
+<line x1="24" y1="166" x2="456" y2="166" stroke="#999" stroke-width="1" stroke-dasharray="4,4" />
+
+          <text x="24" y="184" text-anchor="start" font-size="12" font-weight="bold" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">ITEM / TOKENS</text>
+          <text x="456" y="184" text-anchor="end" font-size="12" font-weight="bold" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">ENERGY</text>
+<line x1="24" y1="202" x2="456" y2="202" stroke="#999" stroke-width="1" stroke-dasharray="4,4" />
+
+          <text x="24" y="220" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">Input (8,820,000)</text>
+          <text x="456" y="220" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">4.41 kWh</text>
+
+          <text x="24" y="238" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">Output (3,280,000)</text>
+          <text x="456" y="238" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">9.84 kWh</text>
+
+          <text x="24" y="256" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">Cache read (21,600,000)</text>
+          <text x="456" y="256" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">1.73 kWh</text>
+
+          <text x="24" y="274" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">Cache write (920,000)</text>
+          <text x="456" y="274" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">506.0 Wh</text>
+<line x1="24" y1="292" x2="456" y2="292" stroke="#999" stroke-width="1" stroke-dasharray="4,4" />
+
+          <text x="24" y="310" text-anchor="start" font-size="13" font-weight="bold" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">TOTAL</text>
+          <text x="456" y="310" text-anchor="end" font-size="13" font-weight="bold" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">34,620,000 TOK</text>
+<text x="240" y="334" text-anchor="middle" font-size="13" font-weight="bold" fill="#0284c7" font-family="ui-monospace, monospace, 'Courier New'">--- POWER BILL ---</text>
+
+          <text x="24" y="354" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">IT load</text>
+          <text x="456" y="354" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">16.484 kWh</text>
+
+          <text x="24" y="372" text-anchor="start" font-size="12" font-weight="bold" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">Facility total (incl. cooling)</text>
+          <text x="456" y="372" text-anchor="end" font-size="12" font-weight="bold" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">19.781 kWh</text>
+
+          <text x="24" y="390" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">Waste heat</text>
+          <text x="456" y="390" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">71.21 MJ</text>
+
+          <text x="24" y="408" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">In food calories</text>
+          <text x="456" y="408" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">17019.8 kcal</text>
+
+          <text x="24" y="426" text-anchor="start" font-size="13" font-weight="bold" fill="#dc2626" font-family="ui-monospace, monospace, 'Courier New'">Carbon</text>
+          <text x="456" y="426" text-anchor="end" font-size="13" font-weight="bold" fill="#dc2626" font-family="ui-monospace, monospace, 'Courier New'">8.110 kg CO2e</text>
+<text x="240" y="450" text-anchor="middle" font-size="13" font-weight="bold" fill="#d97706" font-family="ui-monospace, monospace, 'Courier New'">--- IN OTHER UNITS ---</text>
+
+          <text x="24" y="470" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">· Water boiled (1.5 L):</text>
+          <text x="456" y="470" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">127.6 kettles</text>
+
+          <text x="24" y="488" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">· Driving a gas car:</text>
+          <text x="456" y="488" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">48.77 km</text>
+
+          <text x="24" y="506" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">· Flying a whole A320:</text>
+          <text x="456" y="506" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">897.1 m</text>
+
+          <text x="24" y="524" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">· One seat on an A320:</text>
+          <text x="456" y="524" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">135.17 km</text>
+
+          <text x="24" y="542" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">· One tree soaking it up:</text>
+          <text x="456" y="542" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">0.373 years</text>
+
+          <text x="24" y="560" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">· Phone charged 0-100%:</text>
+          <text x="456" y="560" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">916 times</text>
+
+          <text x="24" y="578" text-anchor="start" font-size="12" font-weight="normal" fill="#16a34a" font-family="ui-monospace, monospace, 'Courier New'">· Saved by the cache:</text>
+          <text x="456" y="578" text-anchor="end" font-size="12" font-weight="normal" fill="#16a34a" font-family="ui-monospace, monospace, 'Courier New'">10.886 kWh</text>
+
+<text x="240" y="606" text-anchor="middle" font-size="13" font-weight="bold" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">--- BY TOOL ---</text>
+
+          <text x="24" y="626" text-anchor="start" font-size="11" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">Codex CLI / IDE (1536)</text>
+          <text x="456" y="626" text-anchor="end" font-size="11" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">19,580,000 (56.6%)</text>
+
+          <text x="24" y="642" text-anchor="start" font-size="11" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">Claude Code (811)</text>
+          <text x="456" y="642" text-anchor="end" font-size="11" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">12,300,000 (35.5%)</text>
+
+          <text x="24" y="658" text-anchor="start" font-size="11" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">OpenCode (230)</text>
+          <text x="456" y="658" text-anchor="end" font-size="11" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">2,740,000 (7.9%)</text>
+
+<line x1="24" y1="684" x2="456" y2="684" stroke="#999" stroke-width="1" stroke-dasharray="4,4" />
+<text x="240" y="702" text-anchor="middle" font-size="14" font-weight="bold" fill="#b45309" font-family="ui-monospace, monospace, 'Courier New'">[ Fully Hooked ]</text>
+<text x="240" y="724" text-anchor="middle" font-size="11" font-weight="normal" fill="#444" font-family="ui-monospace, monospace, 'Courier New'">Some of the cooling-tower steam is</text>
+<text x="240" y="742" text-anchor="middle" font-size="11" font-weight="normal" fill="#444" font-family="ui-monospace, monospace, 'Courier New'">yours. Your most-used prompt: &quot;still</text>
+<text x="240" y="760" text-anchor="middle" font-size="11" font-weight="normal" fill="#444" font-family="ui-monospace, monospace, 'Courier New'">broken, try again&quot;.</text>
+<line x1="24" y1="784" x2="456" y2="784" stroke="#999" stroke-width="1" stroke-dasharray="4,4" />
+
+          <g>
+            <rect x="172" y="798" width="3" height="28" fill="#222" /><rect x="180" y="798" width="1" height="28" fill="#222" /><rect x="187" y="798" width="2" height="28" fill="#222" /><rect x="194" y="798" width="3" height="28" fill="#222" /><rect x="202" y="798" width="2" height="28" fill="#222" /><rect x="210" y="798" width="1" height="28" fill="#222" /><rect x="218" y="798" width="2" height="28" fill="#222" /><rect x="225" y="798" width="1" height="28" fill="#222" /><rect x="233" y="798" width="1" height="28" fill="#222" /><rect x="240" y="798" width="3" height="28" fill="#222" /><rect x="248" y="798" width="1" height="28" fill="#222" /><rect x="255" y="798" width="2" height="28" fill="#222" /><rect x="262" y="798" width="3" height="28" fill="#222" /><rect x="270" y="798" width="2" height="28" fill="#222" /><rect x="278" y="798" width="1" height="28" fill="#222" /><rect x="286" y="798" width="2" height="28" fill="#222" /><rect x="293" y="798" width="1" height="28" fill="#222" /><rect x="301" y="798" width="1" height="28" fill="#222" />
+            <text x="240" y="840" text-anchor="middle" font-size="10" fill="#666" font-family="monospace">VC-02104260</text>
+          </g>
+<text x="240" y="858" text-anchor="middle" font-size="12" font-weight="bold" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">* Energy and CO2 estimates · tokencarbon.si *</text>
+<text x="240" y="878" text-anchor="middle" font-size="11" font-weight="normal" fill="#666" font-family="ui-monospace, monospace, 'Courier New'">Thanks for burning with us</text>
+</svg>

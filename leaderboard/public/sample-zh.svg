@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 910" width="480" height="910">
+  <defs>
+    <filter id="paper-shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.12" />
+    </filter>
+  </defs>
+  <style>
+    text { font-family: 'JetBrains Mono', 'Courier New', ui-monospace, monospace, sans-serif; }
+  </style>
+  <!-- 背景纸张与撕边 -->
+  <path d="M 0,0 L 5,6 L 10,0 L 15,6 L 20,0 L 25,6 L 30,0 L 35,6 L 40,0 L 45,6 L 50,0 L 55,6 L 60,0 L 65,6 L 70,0 L 75,6 L 80,0 L 85,6 L 90,0 L 95,6 L 100,0 L 105,6 L 110,0 L 115,6 L 120,0 L 125,6 L 130,0 L 135,6 L 140,0 L 145,6 L 150,0 L 155,6 L 160,0 L 165,6 L 170,0 L 175,6 L 180,0 L 185,6 L 190,0 L 195,6 L 200,0 L 205,6 L 210,0 L 215,6 L 220,0 L 225,6 L 230,0 L 235,6 L 240,0 L 245,6 L 250,0 L 255,6 L 260,0 L 265,6 L 270,0 L 275,6 L 280,0 L 285,6 L 290,0 L 295,6 L 300,0 L 305,6 L 310,0 L 315,6 L 320,0 L 325,6 L 330,0 L 335,6 L 340,0 L 345,6 L 350,0 L 355,6 L 360,0 L 365,6 L 370,0 L 375,6 L 380,0 L 385,6 L 390,0 L 395,6 L 400,0 L 405,6 L 410,0 L 415,6 L 420,0 L 425,6 L 430,0 L 435,6 L 440,0 L 445,6 L 450,0 L 455,6 L 460,0 L 465,6 L 470,0 L 475,6 L 480,0 L 480,0 L 480,910  L 480,910 L 475,904 L 470,910 L 470,910 L 465,904 L 460,910 L 460,910 L 455,904 L 450,910 L 450,910 L 445,904 L 440,910 L 440,910 L 435,904 L 430,910 L 430,910 L 425,904 L 420,910 L 420,910 L 415,904 L 410,910 L 410,910 L 405,904 L 400,910 L 400,910 L 395,904 L 390,910 L 390,910 L 385,904 L 380,910 L 380,910 L 375,904 L 370,910 L 370,910 L 365,904 L 360,910 L 360,910 L 355,904 L 350,910 L 350,910 L 345,904 L 340,910 L 340,910 L 335,904 L 330,910 L 330,910 L 325,904 L 320,910 L 320,910 L 315,904 L 310,910 L 310,910 L 305,904 L 300,910 L 300,910 L 295,904 L 290,910 L 290,910 L 285,904 L 280,910 L 280,910 L 275,904 L 270,910 L 270,910 L 265,904 L 260,910 L 260,910 L 255,904 L 250,910 L 250,910 L 245,904 L 240,910 L 240,910 L 235,904 L 230,910 L 230,910 L 225,904 L 220,910 L 220,910 L 215,904 L 210,910 L 210,910 L 205,904 L 200,910 L 200,910 L 195,904 L 190,910 L 190,910 L 185,904 L 180,910 L 180,910 L 175,904 L 170,910 L 170,910 L 165,904 L 160,910 L 160,910 L 155,904 L 150,910 L 150,910 L 145,904 L 140,910 L 140,910 L 135,904 L 130,910 L 130,910 L 125,904 L 120,910 L 120,910 L 115,904 L 110,910 L 110,910 L 105,904 L 100,910 L 100,910 L 95,904 L 90,910 L 90,910 L 85,904 L 80,910 L 80,910 L 75,904 L 70,910 L 70,910 L 65,904 L 60,910 L 60,910 L 55,904 L 50,910 L 50,910 L 45,904 L 40,910 L 40,910 L 35,904 L 30,910 L 30,910 L 25,904 L 20,910 L 20,910 L 15,904 L 10,910 L 10,910 L 5,904 L 0,910  Z" fill="#faf9f6" filter="url(#paper-shadow)" stroke="#eae8e2" stroke-width="1" />
+  <!-- 小票内容 -->
+  <text x="240" y="50" text-anchor="middle" font-size="18" font-weight="bold" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">VIBE CODING 碳足迹结算</text>
+<line x1="24" y1="74" x2="456" y2="74" stroke="#999" stroke-width="2"  />
+
+          <text x="24" y="92" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">单号:</text>
+          <text x="456" y="92" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">VC-02104260</text>
+
+          <text x="24" y="110" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">统计区间:</text>
+          <text x="456" y="110" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">2026 年度样票 · 模拟数据</text>
+
+          <text x="24" y="128" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">打印时间:</text>
+          <text x="456" y="128" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">2026-12-12 18:20:26</text>
+
+          <text x="24" y="146" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">收银员:</text>
+          <text x="456" y="146" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">你的回车键</text>
+<line x1="24" y1="166" x2="456" y2="166" stroke="#999" stroke-width="1" stroke-dasharray="4,4" />
+
+          <text x="24" y="184" text-anchor="start" font-size="12" font-weight="bold" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">项目 / 用量</text>
+          <text x="456" y="184" text-anchor="end" font-size="12" font-weight="bold" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">耗电</text>
+<line x1="24" y1="202" x2="456" y2="202" stroke="#999" stroke-width="1" stroke-dasharray="4,4" />
+
+          <text x="24" y="220" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">输入 (8,820,000)</text>
+          <text x="456" y="220" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">4.41 kWh</text>
+
+          <text x="24" y="238" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">输出 (3,280,000)</text>
+          <text x="456" y="238" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">9.84 kWh</text>
+
+          <text x="24" y="256" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">缓存命中 (21,600,000)</text>
+          <text x="456" y="256" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">1.73 kWh</text>
+
+          <text x="24" y="274" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">缓存写入 (920,000)</text>
+          <text x="456" y="274" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">506.0 Wh</text>
+<line x1="24" y1="292" x2="456" y2="292" stroke="#999" stroke-width="1" stroke-dasharray="4,4" />
+
+          <text x="24" y="310" text-anchor="start" font-size="13" font-weight="bold" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">合计</text>
+          <text x="456" y="310" text-anchor="end" font-size="13" font-weight="bold" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">34,620,000 TOK</text>
+<text x="240" y="334" text-anchor="middle" font-size="13" font-weight="bold" fill="#0284c7" font-family="ui-monospace, monospace, 'Courier New'">--- 电费单 ---</text>
+
+          <text x="24" y="354" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">IT 设备耗电</text>
+          <text x="456" y="354" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">16.484 kWh</text>
+
+          <text x="24" y="372" text-anchor="start" font-size="12" font-weight="bold" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">机房总耗电 (含制冷)</text>
+          <text x="456" y="372" text-anchor="end" font-size="12" font-weight="bold" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">19.781 kWh</text>
+
+          <text x="24" y="390" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">最后都变成了热</text>
+          <text x="456" y="390" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">71.21 MJ</text>
+
+          <text x="24" y="408" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">折合食物热量</text>
+          <text x="456" y="408" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">17019.8 kcal</text>
+
+          <text x="24" y="426" text-anchor="start" font-size="13" font-weight="bold" fill="#dc2626" font-family="ui-monospace, monospace, 'Courier New'">碳排放</text>
+          <text x="456" y="426" text-anchor="end" font-size="13" font-weight="bold" fill="#dc2626" font-family="ui-monospace, monospace, 'Courier New'">8.110 kg CO2e</text>
+<text x="240" y="450" text-anchor="middle" font-size="13" font-weight="bold" fill="#d97706" font-family="ui-monospace, monospace, 'Courier New'">--- 换算一下 ---</text>
+
+          <text x="24" y="470" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">· 烧开 1.5L 的水:</text>
+          <text x="456" y="470" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">127.6 壶</text>
+
+          <text x="24" y="488" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">· 燃油车开:</text>
+          <text x="456" y="488" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">48.77 km</text>
+
+          <text x="24" y="506" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">· 一整架 A320 飞:</text>
+          <text x="456" y="506" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">897.1 m</text>
+
+          <text x="24" y="524" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">· 一个人坐 A320 飞:</text>
+          <text x="456" y="524" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">135.17 km</text>
+
+          <text x="24" y="542" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">· 一棵树吸回来要:</text>
+          <text x="456" y="542" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">0.373 年</text>
+
+          <text x="24" y="560" text-anchor="start" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">· 手机从 0 充到满:</text>
+          <text x="456" y="560" text-anchor="end" font-size="12" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">916 次</text>
+
+          <text x="24" y="578" text-anchor="start" font-size="12" font-weight="normal" fill="#16a34a" font-family="ui-monospace, monospace, 'Courier New'">· 缓存帮你省下:</text>
+          <text x="456" y="578" text-anchor="end" font-size="12" font-weight="normal" fill="#16a34a" font-family="ui-monospace, monospace, 'Courier New'">10.886 kWh</text>
+
+<text x="240" y="606" text-anchor="middle" font-size="13" font-weight="bold" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">--- 按工具 ---</text>
+
+          <text x="24" y="626" text-anchor="start" font-size="11" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">Codex CLI / IDE (1536)</text>
+          <text x="456" y="626" text-anchor="end" font-size="11" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">19,580,000 (56.6%)</text>
+
+          <text x="24" y="642" text-anchor="start" font-size="11" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">Claude Code (811)</text>
+          <text x="456" y="642" text-anchor="end" font-size="11" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">12,300,000 (35.5%)</text>
+
+          <text x="24" y="658" text-anchor="start" font-size="11" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">OpenCode (230)</text>
+          <text x="456" y="658" text-anchor="end" font-size="11" font-weight="normal" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">2,740,000 (7.9%)</text>
+
+<line x1="24" y1="684" x2="456" y2="684" stroke="#999" stroke-width="1" stroke-dasharray="4,4" />
+<text x="240" y="702" text-anchor="middle" font-size="14" font-weight="bold" fill="#b45309" font-family="ui-monospace, monospace, 'Courier New'">[ 重度依赖 ]</text>
+<text x="240" y="724" text-anchor="middle" font-size="11" font-weight="normal" fill="#444" font-family="ui-monospace, monospace, 'Courier New'">机房多开了一台空调，算你的。你写得最多</text>
+<text x="240" y="742" text-anchor="middle" font-size="11" font-weight="normal" fill="#444" font-family="ui-monospace, monospace, 'Courier New'">的一行代码是「还是不对，再看看」。</text>
+<line x1="24" y1="766" x2="456" y2="766" stroke="#999" stroke-width="1" stroke-dasharray="4,4" />
+
+          <g>
+            <rect x="172" y="780" width="3" height="28" fill="#222" /><rect x="180" y="780" width="1" height="28" fill="#222" /><rect x="187" y="780" width="2" height="28" fill="#222" /><rect x="194" y="780" width="3" height="28" fill="#222" /><rect x="202" y="780" width="2" height="28" fill="#222" /><rect x="210" y="780" width="1" height="28" fill="#222" /><rect x="218" y="780" width="2" height="28" fill="#222" /><rect x="225" y="780" width="1" height="28" fill="#222" /><rect x="233" y="780" width="1" height="28" fill="#222" /><rect x="240" y="780" width="3" height="28" fill="#222" /><rect x="248" y="780" width="1" height="28" fill="#222" /><rect x="255" y="780" width="2" height="28" fill="#222" /><rect x="262" y="780" width="3" height="28" fill="#222" /><rect x="270" y="780" width="2" height="28" fill="#222" /><rect x="278" y="780" width="1" height="28" fill="#222" /><rect x="286" y="780" width="2" height="28" fill="#222" /><rect x="293" y="780" width="1" height="28" fill="#222" /><rect x="301" y="780" width="1" height="28" fill="#222" />
+            <text x="240" y="822" text-anchor="middle" font-size="10" fill="#666" font-family="monospace">VC-02104260</text>
+          </g>
+<text x="240" y="840" text-anchor="middle" font-size="12" font-weight="bold" fill="#111" font-family="ui-monospace, monospace, 'Courier New'">* 用电与碳排为粗略估算 · tokencarbon.si *</text>
+<text x="240" y="860" text-anchor="middle" font-size="11" font-weight="normal" fill="#666" font-family="ui-monospace, monospace, 'Courier New'">谢谢惠顾，下次少烧点</text>
+</svg>

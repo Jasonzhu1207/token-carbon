@@ -318,21 +318,27 @@ test('P0-2 & P1-2: Worker full SQLite D1 integration (submit, 429, top, devin ti
 
 test('P0-2 & P1-2 & P2-2: leaderboard/public/index.html has zero innerHTML, valid JS, 7 tools incl. devin, OG tags, and no fake 98.0 fallback', () => {
   const html = fs.readFileSync(new URL('../leaderboard/public/index.html', import.meta.url), 'utf8');
-  assert.equal(html.includes('innerHTML'), false, 'index.html must not use innerHTML');
-  assert.equal(html.includes("urlParams.get('session')"), false, 'index.html must not read session from URL query');
-  assert.equal(html.includes("?? '98.0'"), false, 'index.html must not fabricate 98.0 beat%');
+  const js = fs.readFileSync(new URL('../leaderboard/public/app.js', import.meta.url), 'utf8');
+  const headers = fs.readFileSync(new URL('../leaderboard/public/_headers', import.meta.url), 'utf8');
+  assert.match(headers, /script-src 'self'/);
+  assert.doesNotMatch(html, /<script(?! defer src="\/app.js")/);
+  const source = html + js;
+  assert.equal(source.includes('innerHTML'), false, 'site must not use innerHTML');
+  assert.equal(source.includes("urlParams.get('session')"), false, 'index.html must not read session from URL query');
+  assert.equal(source.includes("?? '98.0'"), false, 'index.html must not fabricate 98.0 beat%');
   assert.ok(html.includes('7 款') && html.includes('7 tools'), 'index.html must state 7 tools');
   assert.ok(!html.includes('6 款') && !html.includes('6 tools'), 'index.html must not say 6 tools');
   for (const key of AGENT_KEYS) {
-    assert.ok(html.includes(`${key}:`), `TOOL_NAMES must include ${key}`);
+    assert.ok(js.includes(`${key}:`), `TOOL_NAMES must include ${key}`);
   }
   assert.ok(html.includes('property="og:title"') && html.includes('name="twitter:card"'), 'OG/Twitter meta tags must be present');
-  assert.ok(html.includes('res.status === 404'), 'fetchMyProfile must handle 404 for unlisted users');
+  assert.ok(js.includes('res.status === 404'), 'fetchMyProfile must handle 404 for unlisted users');
 
-  // Parse inline script to guarantee zero JS syntax errors
-  const match = html.match(/<script>([\s\S]*?)<\/script>/);
-  assert.ok(match, 'inline script must exist');
-  assert.doesNotThrow(() => new Function(match[1]), 'inline script must parse cleanly');
+  assert.doesNotThrow(() => new Function(js), 'app.js must parse cleanly');
+  assert.ok(html.includes('npx token-carbon@latest --no-submit --web'));
+  assert.ok(html.includes('id="feedback"') && html.includes('id="privacy"'));
+  assert.ok(js.includes('navigator.clipboard.writeText') && js.includes('URL.revokeObjectURL'));
+  assert.ok(js.includes("api('me', 'DELETE'") && js.includes("api('feedback'"));
 });
 
 test('P0-3 & P1-1: local --web server binds only to 127.0.0.1, strips session tokens from /api/data, and respects offline mode', async () => {

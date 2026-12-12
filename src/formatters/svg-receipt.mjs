@@ -203,7 +203,7 @@ export function renderSvgReceipt(data) {
       default:
         return '';
     }
-  }).join('\n');
+  }).map(node => node.trimEnd()).join('\n');
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${totalHeight}" width="${width}" height="${totalHeight}">
