@@ -1,136 +1,89 @@
-<p align="center">
-  <img src="./assets/logo-128.png" width="84" height="84" alt="token-carbon logo" />
-</p>
+# Token Carbon
 
-<h1 align="center">token-carbon</h1>
+How much electricity did your AI coding tools use this year? Print a receipt with your local token counts, estimated energy, emissions and favorite tools.
 
-<p align="center">
-  Turns the token usage of your local AI coding tools into kWh and CO2, and prints it as a thermal receipt.
-</p>
+[Website](https://tokencarbon.si/?lang=en) · [Sample receipt](https://tokencarbon.si/sample-en.svg) · [Privacy and withdrawal](https://tokencarbon.si/?lang=en#privacy) · [Feedback](https://tokencarbon.si/?lang=en#feedback) · [中文说明](https://tokencarbon.si/?lang=zh#guide)
 
-<p align="center">
-  <a href="./README.md">中文</a> ·
-  <a href="https://tokencarbon.si">Live Leaderboard (tokencarbon.si)</a> ·
-  <a href="https://www.npmjs.com/package/token-carbon">npm</a>
-</p>
+## Start locally
 
-```
-.·°·.·°·.·°·.·°·.·°·.·°·.·°·.·°·.·°·.·°·.·°·.·°·.·°·.
+On the computer where you use your coding tools, install [Node.js](https://nodejs.org/en/download) **22.15.0 or newer**. Open a terminal and run the following command.
 
-             VIBE CODING CARBON FOOTPRINT
-======================================================
-
-ORDER #:                                   VC-EEAEF347
-PERIOD:                                      Year 2026
-PRINTED:                           2026-10-11 18:58:17
-CASHIER:                                your Enter key
-------------------------------------------------------
-ITEM                               TOKENS      ENERGY
-------------------------------------------------------
-Input                         324,799,226  162.40 kWh
-Output                         22,423,993   67.27 kWh
-Cache read                  3,651,444,694  292.12 kWh
-Cache write                     5,775,038    3.18 kWh
-------------------------------------------------------
-TOTAL                             4,004,442,951 TOKENS
-
-                  --- POWER BILL ---
-IT load                                    524.963 kWh
-Facility total (incl. cooling)             629.956 kWh
-Waste heat                                  2267.84 MJ
-In food calories                         542027.5 kcal
-Carbon                                 258.282 kg CO2e
-
-                --- IN OTHER UNITS ---
-· Water boiled (1.5 L):                 4064.2 kettles
-...
+```sh
+npx token-carbon@latest --no-submit --web
 ```
 
-Requires **Node.js 22.15 or newer** (for built-in unflagged `node:sqlite` and `.zst` log decompression). Zero npm dependencies.
+npx may contact npm to download the package and ask you to confirm the install. The CLI has no runtime npm dependencies. This command needs no sign-in and does not upload usage. Save a PNG, download an SVG or copy the image from your local preview. Press `Ctrl+C` in the terminal when finished.
 
-```bash
-npx token-carbon
-```
+## What gets counted
 
-Run directly: prints the thermal receipt in your terminal, then prompts whether to join the leaderboard and open the browser poster workbench (press Enter to confirm). The local web workbench includes both the thermal receipt and a shareable ranking card with PNG / SVG download and clipboard copy.
+The default period is your current local calendar year. Only readable local logs with token counts contribute. Deleted or cloud-only history, changes to file formats and custom data paths can leave gaps. Cursor and GitHub Copilot are currently unsupported.
 
-## What it reads
-
-Pure standalone local collection across 7 tools. Opens original session logs that already exist on your machine, read-only:
-
-| Tool | Local Log Location |
-| :-- | :-- |
-| Codex CLI / IDE | `~/.codex/sessions`, `archived_sessions` |
-| Claude Code | `~/.claude/projects` |
+| Tool | Default location or root override |
+| --- | --- |
+| Codex CLI / IDE | `~/.codex/sessions` and `archived_sessions`, or `CODEX_HOME` |
+| Claude Code | `~/.claude/projects` and `~/.claude/sessions` |
 | OpenCode | `~/.local/share/opencode/opencode.db` |
-| Google Antigravity | `~/.gemini/antigravity/conversations`, `antigravity-ide/conversations` |
-| Grok Build | `~/.grok/sessions`, `archived_sessions` (or `$GROK_HOME`) |
-| DeepSeek Harness | `~/.dsh/sessions` (or `$DSH_HOME`) |
-| Devin | `~/.local/share/devin/cli/sessions.db` (or `$DEVIN_HOME`) |
+| Antigravity | `~/.gemini/antigravity/conversations` and `~/.gemini/antigravity-ide/conversations` |
+| Grok Build | `~/.grok/sessions` and `archived_sessions`, or `GROK_HOME` |
+| DeepSeek Harness | `~/.dsh/sessions`, or `DSH_HOME` |
+| Devin | `~/.local/share/devin/cli/sessions.db`, Windows AppData or `DEVIN_HOME` |
 
-## Options
+If the result is empty, check the computer, OS account and data directories. Try all dates. A warning about an unreadable source means the result may be incomplete.
 
-| Option | Description |
-| :-- | :-- |
-| `-a, --all` | All history |
-| `-d, --days <N>` | Last N days |
-| `--since <date>` / `--until <date>` | Date range, YYYY-MM-DD |
-| `-y, --year <YYYY>` | A specific year |
-| `-w, --web` | Open the poster workbench in a browser (`127.0.0.1` only), save PNG / SVG |
-| `-p, --port <port>` | Port for `--web` preview (default `4321`) |
-| `--export <file>` | Export SVG |
-| `--json` | Print JSON |
-| `-l, --lang <zh\|en>` | Language, follows the system by default |
-| `--no-color` | Disable colors |
-| `-v, --version` | Print version |
-| `-h, --help` | Show help |
-| `--submit` / `--no-submit` / `--dry-run` / `--device` / `--logout` | Leaderboard, see below |
-
-## How the numbers are computed
-
-A rough estimate. The coefficients come from public inference-energy studies (EcoLogits, the IEA AI energy report) and assume modern GPU clusters. See [src/engine/physics.mjs](src/engine/physics.mjs).
-
-| Item | Coefficient |
-| :-- | :-- |
-| Uncached input | 0.50 Wh / 1k tokens |
-| Output | 3.00 Wh / 1k tokens |
-| Cache read | 0.08 Wh / 1k tokens |
-| Cache write | 0.55 Wh / 1k tokens |
-| PUE | 1.20 |
-| Grid carbon intensity | 410 g CO2e / kWh |
-
-IT energy times PUE gives facility energy; times 410 g/kWh gives emissions. The kettle, car and airliner conversions live in [src/engine/equivalents.mjs](src/engine/equivalents.mjs).
-
-The real figure depends on the model, the data center and its power mix, and can be off by an order of magnitude. Treat it as a toy.
-
-## Leaderboard
-
-The board is at https://tokencarbon.si (featuring 2026 annual & 30-day boards, 7-tool popularity tiers, and shareable ranking tickets). It's **optional**, and nothing is uploaded without asking first.
-
-In an interactive terminal the receipt is followed by two prompts: join the leaderboard, and open the poster in a browser. Enter means yes to both.
-
-- The first time, you sign in with GitHub in the browser: the terminal opens a page, you click Authorize and go back. No code to copy. No permissions are requested; it only checks who you are. The GitHub token is used once on the server to look up your username, then thrown away. It's never stored and never sent to your machine.
-- Over SSH, on a machine without a display, or if browser sign-in fails or times out, it falls back to a device code automatically (open github.com/login/device and enter the code shown in the terminal). `--device` forces it. In this mode the GitHub token passes through your machine on its way to the service and is not saved locally.
-- The only file written locally is `~/.token-carbon/session.json`, a signed session issued by the service, valid for one year, good only for submitting your own numbers. `--logout` deletes it; numbers already on the board stay there.
-- Only a few totals are uploaded, in two groups (the year 2026 and the last 30 days): input, output and cache read/write token counts, number of turns, active days, plus token and turn counts per tool (Codex, Claude Code, etc.). No conversations, file paths, project names or model names. `--dry-run` prints exactly what would be sent, without sending it.
-- One submission per account per UTC day. A later one replaces your previous numbers instead of adding to them.
-- The numbers are self-reported and the server can't verify them. Obvious fakes get removed by hand and the account banned.
-- In non-interactive environments (pipes, CI, `--json`, `--export`), it will not prompt. Use `--no-submit` to skip prompts and guarantee strictly offline local execution.
-
-## Privacy
-
-- Your session data is only read, never modified or deleted.
-- All counting and conversion happens locally.
-- The `--web` preview server binds strictly to `127.0.0.1` loopback and never exposes session tokens on local endpoints.
-- Terminal receipts and `--no-submit` make zero network requests. Opening `--web` without submitting does not auto-fetch remote leaderboard data or remote avatars; network calls to `tokencarbon.si` happen only if you choose to submit or click to load the live Top 10 preview.
-
-## Development
-
-```bash
-npm test
-npm run diagnose
+```sh
+npx token-carbon@latest --all --no-submit --web
+npx token-carbon@latest --days 7 --no-submit --web
+npx token-carbon@latest --since 2026-03-01 --until 2026-03-31 --export march.svg
 ```
 
-## License
+| Option | Effect |
+| --- | --- |
+| `--year YYYY`, `--all`, `--days N`, `--since` / `--until` | Choose one period. Dates use YYYY-MM-DD and include the end date. `--days` covers N × 24 hours. Active days count distinct local dates |
+| `--web`, `--port N` | Serve the local workbench on 127.0.0.1. The default port is 4321, with an automatic fallback if busy |
+| `--export FILE` | Write an SVG, overwriting an existing file with the same name |
+| `--json`, `--no-color` | Print local JSON or turn off terminal colors. JSON may include model names. Review it before sharing |
+| `--lang zh`, `--lang en` | Choose Chinese or English. Defaults to system language |
+| `--help`, `--version` | Print help or version |
 
-MIT
+## Optional public board
+
+Starting with version 1.3.0, pressing Enter skips the submission prompt. Submitting requires an explicit yes or `--submit`. Piped input, CI, `--json` and ordinary SVG exports skip the prompt. `--no-submit` also disables board requests in the preview.
+
+The first command below previews your payload locally. The second submits it.
+
+```sh
+npx token-carbon@latest --dry-run
+npx token-carbon@latest --submit --web
+```
+
+- **Periods.** Receipt filters do not affect board submissions. The board year changes on January 1 UTC. The CLI counts from the start of that local calendar year through submission. A second summary covers the preceding 30 days, capped at the start of that year. The short-term board shows positive usage from entries submitted in the last 30 UTC dates. Each entry reflects its own submission date.
+- **Sign-in.** First use requires an interactive terminal and GitHub. Browser sign-in requests no repository access. Use `--device` over SSH or without a graphical desktop. In device mode the CLI forwards the GitHub access token to the board service to verify identity. Neither stores that token.
+- **Submission.** Both summaries include input, output, cache read and write tokens, turns, active days and per-tool tokens and turns. No conversations, paths, project names or model names are sent. The service recalculates energy from these self-reported numbers.
+- **Public fields.** The public API can show your GitHub username and numeric ID, submission date, token total, estimated energy, turns, active days and rank. The site also displays estimated emissions and aggregate tool use. Small samples can reveal individual tool use. Equal values share a rank. Lists show at most 100 entries. Above 1,000 participants, exact positions may be unavailable beyond the top 100.
+- **Updates and removal.** Each GitHub account can submit once per UTC day. Updates replace the previous record, including from another machine. Previous years disappear from the public board. Your latest record stays until replaced or withdrawn. Sign in to [My receipt](https://tokencarbon.si/?lang=en#account) to remove it. Public caches may need a few minutes to refresh. Previously shared copies cannot be recalled.
+
+## Privacy and feedback
+
+The CLI reads local logs without editing session records. Opening a SQLite database in read-only mode may create `-wal` and `-shm` sidecar files. Check your images before sharing, particularly ranking receipts that show your GitHub handle.
+
+The CLI keeps a signed board session in `~/.token-carbon/session.json`. The website stores a separate session in your browser. Sessions last up to one year. `npx token-carbon@latest --logout` removes the CLI session only. Sign out separately on the website. Signing out leaves your entry on the board.
+
+[Send feedback](https://tokencarbon.si/?lang=en#feedback) after signing in with GitHub. No board entry is required. The maintainer can see your message, GitHub username, ID and timestamp. Each account can update or delete one message. It expires 90 days after the last update. Include OS, versions and reproduction steps. Please omit logs, credentials and private paths.
+
+## How estimates work
+
+The project uses **fixed assumptions** for illustration. Model, task, hardware and data center all affect actual energy use. These estimates are unsuitable for billing or carbon accounting.
+
+| Per 1,000 tokens | Uncached input | Output | Cache read | Cache write |
+| --- | ---: | ---: | ---: | ---: |
+| IT energy | 0.50 Wh | 3.00 Wh | 0.08 Wh | 0.55 Wh |
+
+Input already includes cache reads. Subtract reads to get uncached input. Total tokens equal input plus output plus cache writes. Multiply combined IT energy by 1.20 for facility energy and apply 410 g CO₂e per kWh. A 1.5 L kettle uses an assumed 0.155 kWh.
+
+## Source and license
+
+MIT. To inspect the CLI before running it, download the archive and read `bin`, `src` and `LICENSE`.
+
+```sh
+npm pack token-carbon@latest --ignore-scripts
+```

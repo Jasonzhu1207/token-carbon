@@ -11,22 +11,24 @@ permissions:
 
 jobs:
   test:
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
+        node: ['22.15.0']
+        include:
+          - os: ubuntu-latest
+            node: '24'
     runs-on: ${{ matrix.os }}
+    name: ${{ matrix.os }} · Node ${{ matrix.node }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: '22'
-      - name: Run tests
-        run: npm test
-      - name: CLI smoke check
-        run: |
-          node ./bin/token-carbon.mjs --version
-          node ./bin/token-carbon.mjs --help
-          node ./bin/token-carbon.mjs --year 2020 --no-submit --no-color
-      - name: Check bin LF line endings
-        run: node -e "const fs = require('node:fs'); const b = fs.readFileSync('bin/token-carbon.mjs'); if (b.includes(13)) { console.error('CRLF detected in bin/token-carbon.mjs'); process.exit(1); }"
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Unit, SQLite integration, sample receipt and offline npm install tests
+        run: npm run verify
