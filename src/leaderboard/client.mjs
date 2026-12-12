@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import crypto from 'node:crypto';
-import { exec } from 'node:child_process';
-import { DEFAULT_YEAR, TimeFilter } from '../collectors/time-filter.mjs';
+import { execFile } from 'node:child_process';
+import { leaderboardFilters } from '../collectors/time-filter.mjs';
 import { AGENT_KEYS } from './agents.mjs';
 
 /** GitHub OAuth App 的 Client ID 是公开信息; 设备码登录不需要 client_secret, 网页授权的 client_secret 只在 Worker 端。 */
@@ -47,10 +47,10 @@ export function clearSession() {
 /** @returns {Promise<boolean>} 浏览器是否成功调起 (无图形环境/命令不存在时为 false) */
 export function openBrowser(url) {
   if (process.env.TOKEN_CARBON_NO_BROWSER) return Promise.resolve(false);
-  const cmd = process.platform === 'win32' ? `start "" "${url}"`
-    : process.platform === 'darwin' ? `open "${url}"`
-    : `xdg-open "${url}"`;
-  return new Promise((resolve) => exec(cmd, (err) => resolve(!err)));
+  const [cmd, args] = process.platform === 'win32' ? ['rundll32.exe', ['url.dll,FileProtocolHandler', url]]
+    : process.platform === 'darwin' ? ['open', [url]]
+    : ['xdg-open', [url]];
+  return new Promise(resolve => execFile(cmd, args, { windowsHide: true }, err => resolve(!err)));
 }
 
 // 网络再差也不能让小票之后的流程卡住
@@ -218,20 +218,27 @@ const agentsOf = (reg) => {
  * @param {import('../collectors/registry.mjs').CollectorRegistry} registry
  */
 export async function buildSubmission(data, registry) {
-  // 载荷里的 "all" 窗口现在是 DEFAULT_YEAR 全年 (字段名沿用, 服务端按列存); d30 取最近 30 天, 并截在该年之内, 保证 d30 <= all
-  const yearStart = new Date(DEFAULT_YEAR, 0, 1, 0, 0, 0, 0);
-  const yearEnd = new Date(DEFAULT_YEAR, 11, 31, 23, 59, 59, 999);
-  const allReg = data.registry.timeFilter.label === `Year ${DEFAULT_YEAR}`
-    ? data.registry
-    : await registry.collectAll(new TimeFilter({ year: DEFAULT_YEAR }));
-  const end = new Date(Math.min(Date.now(), yearEnd.getTime()));
-  const since = new Date(Math.max(yearStart.getTime(), end.getTime() - 30 * 24 * 60 * 60 * 1000));
-  const d30Reg = await registry.collectAll(new TimeFilter({ since, until: end }));
+  let windows = data.windows;
+  if (!windows) {
+    const { season, annual, recent } = leaderboardFilters(data.timeFilter?.now);
+    windows = { season, ...await registry.collectWindows({ annual, recent }) };
+  }
   return {
-    all: windowOf(allReg),
-    d30: windowOf(d30Reg),
-    agents: { all: agentsOf(allReg), d30: agentsOf(d30Reg) }
+    season: windows.season,
+    all: windowOf(windows.annual),
+    d30: windowOf(windows.recent),
+    agents: { all: agentsOf(windows.annual), d30: agentsOf(windows.recent) }
   };
+}
+
+export async function getProfile(session) {
+  const res = await fetch(`${apiBase()}/api/me`, {
+    headers: { authorization: `Bearer ${session}` },
+    signal: AbortSignal.timeout(NET_TIMEOUT_MS)
+  });
+  if (!res.ok) return null;
+  const profile = await res.json();
+  return profile.ok ? profile : null;
 }
 
 /**

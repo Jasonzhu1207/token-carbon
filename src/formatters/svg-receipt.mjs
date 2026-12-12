@@ -134,14 +134,14 @@ export function renderSvgReceipt(data) {
     addRow('center', { text: commentLines[i], size: 11, fill: '#444', gap: isLast ? 24 : 18 });
   }
 
-  addRow('divider', { style: 'dash', gap: 20 });
+  addRow('divider', { style: 'dash', gap: 42 });
 
   // Barcode
   addRow('barcode', { orderId, gap: 32 });
 
   // Mandatory footer
   if (t.footer.disclaimer) addRow('center', { text: `* ${t.footer.disclaimer} *`, size: 12, weight: 'bold', fill: '#111', gap: 20 });
-  addRow('center', { text: t.footer.slogan, size: 10, fill: '#777', gap: 20 });
+  addRow('center', { text: t.footer.slogan, size: 11, fill: '#666', gap: 20 });
 
   const totalHeight = currentY + 30;
 
@@ -181,9 +181,10 @@ export function renderSvgReceipt(data) {
         return `<line x1="${padding}" y1="${r.y}" x2="${width - padding}" y2="${r.y}" stroke="#999" stroke-width="${strokeWidth}" ${strokeDash} />`;
       case 'barcode':
         let rects = '';
-        let bx = padding + 40;
+        let bx;
         const barH = 28;
         const pattern = [3,1,1,2,2,1,3,1,2,2,1,3,2,1,1,3,1,2,3,1,1,2,2,1,3,1,2,2,1,3,2,1,1,3,1,2];
+        bx = Math.round((width - pattern.reduce((sum, n) => sum + n + 2, 0)) / 2);
         for (let i = 0; i < pattern.length; i++) {
           const w = pattern[i];
           if (i % 2 === 0) {

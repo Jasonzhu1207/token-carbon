@@ -2,17 +2,17 @@ import readline from 'node:readline/promises';
 import { CollectorRegistry } from '../collectors/registry.mjs';
 import {
   apiBase, buildSubmission, clearSession, exchangeSession, githubDeviceLogin,
-  loadSession, openBrowser, submit, webLogin, webLoginAvailable, webLoginPossible
+  getProfile, loadSession, openBrowser, submit, webLogin, webLoginAvailable, webLoginPossible
 } from './client.mjs';
 
-/** 回车默认 yes。 */
-export function isYes(answer) {
+/** Publishing requires explicit consent. Only local preview opts into defaultYes. */
+export function isYes(answer, defaultYes = false) {
   const a = String(answer ?? '').trim().toLowerCase();
-  return a === '' || a === 'y' || a === 'yes' || a === '是' || a === '好';
+  return (a === '' && defaultYes) || a === 'y' || a === 'yes' || a === '是' || a === '好';
 }
 
 export function isInteractive() {
-  return Boolean(process.stdin.isTTY && process.stdout.isTTY);
+  return Boolean(process.stdin.isTTY && process.stdout.isTTY && !process.env.CI);
 }
 
 export function createPrompter() {
@@ -20,11 +20,11 @@ export function createPrompter() {
   let closed = false;
   rl.on('close', () => { closed = true; });
   return {
-    /** @returns {Promise<boolean>} 回车=是; 输入流被关闭(Ctrl+C/Ctrl+D)=否 */
-    async confirm(question) {
+    /** Closing input always declines. */
+    async confirm(question, defaultYes = false) {
       if (closed) return false;
       try {
-        return isYes(await rl.question(question));
+        return isYes(await rl.question(question), defaultYes);
       } catch {
         return false;
       }
@@ -109,16 +109,20 @@ export async function joinLeaderboard(data, { dryRun = false, device = false } =
     console.log(t.submitting);
     const res = await submit(payload, session.session);
 
-    if (res.ok) {
-      const { rank, totalUsers, beat } = res.result;
-      const beatVal = beat?.all ?? (rank?.all && totalUsers ? Number(Math.max(0, Math.min(100, ((totalUsers - rank.all) / totalUsers) * 100)).toFixed(1)) : null);
-      console.log(t.submitted(res.result.login));
-      console.log(rank && rank.all ? t.rankLine(rank.all, rank.d30, totalUsers, beatVal) : t.rankUnknown(totalUsers));
+    const duplicate = res.code === 'already_submitted_today';
+    if (res.ok || duplicate) {
+      if (duplicate) console.log(t.alreadyToday);
+      const result = duplicate ? await getProfile(session.session) : res.result;
+      if (!result) return null;
+      const { rank, totalUsers, beat, season = payload.season } = result;
+      if (!duplicate) console.log(t.submitted(result.login));
+      console.log(rank?.all ? t.rankLine(season, rank.all, rank.d30, totalUsers, beat?.all) : t.rankUnknown(totalUsers));
       console.log(t.board(apiBase()));
-      return { ...res.result, beatVal, session };
+      // Keep the bearer credential entirely out of the poster renderer.
+      return { ...result, season, id: session.id, login: result.login || session.login };
     }
-    if (res.code === 'already_submitted_today') console.log(t.alreadyToday);
-    else if (res.code === 'daily_capacity_reached') console.log(t.capacity);
+    if (res.code === 'daily_capacity_reached') console.log(t.capacity);
+    else if (res.code === 'season_mismatch') console.log(t.wrongSeason);
     else if (res.code === 'banned') console.log(t.banned);
     else if (res.code === 'unauthorized') { clearSession(); console.log(t.sessionExpired); }
     else console.log(t.failed(res.code));

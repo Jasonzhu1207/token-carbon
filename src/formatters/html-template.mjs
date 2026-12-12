@@ -1,6 +1,6 @@
 import { renderSvgReceipt } from './svg-receipt.mjs';
 import { renderAsciiReceipt } from './ascii-receipt.mjs';
-import { renderRankingSvgReceipt } from './ranking-receipt.mjs';
+import { renderRankingSvgReceipt, rankingData } from './ranking-receipt.mjs';
 import { FAVICON_DATA_URI, LOGO_DATA_URI } from './logo-assets.mjs';
 
 function escapeHtml(unsafe) {
@@ -26,7 +26,8 @@ function safeJsonForScript(val) {
  * @returns {string} HTML 字符串
  */
 export function renderHtmlTemplate(data) {
-  const { i18n, physics, equivalents, registry } = data;
+  const { i18n, registry } = data;
+  const { physics } = rankingData(data);
   const { t, lang } = i18n;
   const isZh = lang === 'zh';
   const offline = Boolean(data.offline);
@@ -41,24 +42,25 @@ export function renderHtmlTemplate(data) {
   const rawGithubId = sub.id ?? session?.id ?? null;
   const githubId = Number.isFinite(Number(rawGithubId)) && Number(rawGithubId) > 0 ? Number(rawGithubId) : null;
 
+  const season = Number(sub.season || data.windows?.season) || new Date().getUTCFullYear();
   const rank = sub.rank || {};
   const beat = sub.beat || {};
   const totalUsers = Number.isFinite(sub.totalUsers) && sub.totalUsers > 0 ? sub.totalUsers : null;
   const rankAll = rank.all ?? null;
   const rank30d = rank.d30 ?? null;
   const isSubmitted = Boolean(rankAll || sub.ok || totalUsers);
-  const beatVal = beat.all ?? (rankAll && totalUsers ? Number(Math.max(0, Math.min(100, ((totalUsers - rankAll) / totalUsers) * 100)).toFixed(1)) : null);
+  const beatVal = beat.all ?? null;
   const avatarSrc = (isSubmitted && !offline && githubId)
     ? `https://avatars.githubusercontent.com/u/${githubId}?s=64`
     : LOGO_DATA_URI;
 
   const rankSubtext = [
-    rank30d ? (isZh ? `近 30 天排位: 第 ${rank30d} 名` : `Last 30 Days: #${rank30d}`) : '',
+    rank30d ? (isZh ? `提交前 30 天排位: 第 ${rank30d} 名` : `30 days at submission: #${rank30d}`) : '',
     totalUsers ? (isZh ? `榜上共 ${totalUsers} 人` : `Total ${totalUsers} people`) : ''
   ].filter(Boolean).join(' · ');
   const periodSubtitle = isSubmitted
-    ? (isZh ? '2026 年度统计' : 'Year 2026 Season')
-    : (isZh ? (registry?.timeFilter?.labelZh || '2026 年度') : (registry?.timeFilter?.label || 'Year 2026'));
+    ? (isZh ? `${season} 年度统计` : `Year ${season}`)
+    : (isZh ? (registry?.timeFilter?.labelZh || `${season} 年度`) : (registry?.timeFilter?.label || `Year ${season}`));
 
   const totalTokens = physics?.tokens?.total || 0;
   const verdicts = t.verdicts || [];
@@ -411,22 +413,22 @@ export function renderHtmlTemplate(data) {
 
         ${rankAll ? `
         <div class="rank-hero">
-          <div class="rank-hero-label">${isZh ? '2026 年度当前总排位' : '2026 ANNUAL STANDING'}</div>
+          <div class="rank-hero-label">${isZh ? `${season} 年度当前总排位` : `${season} ANNUAL STANDING`}</div>
           <div class="rank-hero-num">NO. ${String(rankAll).padStart(2, '0')}</div>
-          ${beatVal !== null ? `<div class="rank-beat">${isZh ? `⚡ 击败了 ${beatVal}% 的 AI 程序员` : `⚡ Beats ${beatVal}% of AI Coders`}</div>` : ''}
+          ${beatVal !== null ? `<div class="rank-beat">${isZh ? `⚡ 超过本榜 ${beatVal}% 的参与者` : `⚡ Ahead of ${beatVal}% on this board`}</div>` : ''}
           ${rankSubtext ? `<div class="rank-subtext">${escapeHtml(rankSubtext)}</div>` : ''}
         </div>
         ` : isSubmitted ? `
         <div class="rank-hero">
-          <div class="rank-hero-label">${isZh ? '2026 年度排位状态' : '2026 STANDING'}</div>
+          <div class="rank-hero-label">${isZh ? `${season} 年度排位状态` : `${season} STANDING`}</div>
           <div class="rank-hero-num" style="font-size:26px; padding:8px 0;">${isZh ? '已上榜' : 'LISTED'}</div>
-          <div class="rank-subtext">${totalUsers ? (isZh ? `榜上共 ${totalUsers} 人，前往官网查看最新排位` : `${totalUsers} people on board — check the site for your rank`) : ''}</div>
+          <div class="rank-subtext">${totalUsers ? (isZh ? `榜上共 ${totalUsers} 人，大榜仅显示前 100 位` : `${totalUsers} people on board — top 100 shown`) : ''}</div>
         </div>
         ` : `
         <div class="rank-hero">
           <div class="rank-hero-label">${isZh ? '天梯排位状态' : 'LEADERBOARD STATUS'}</div>
           <div class="rank-hero-num" style="font-size:24px; color:var(--dim); padding:10px 0;">${isZh ? '尚未公布排位' : 'NOT SUBMITTED'}</div>
-          <div class="rank-subtext">${isZh ? '在终端回车确认上榜后，此处将立刻解锁你的年度排位战报与全服击败比' : 'Submit to leaderboard from terminal to unlock your annual rank and standing'}</div>
+          <div class="rank-subtext">${isZh ? '无需登录即可保存小票。想上榜时，运行 npx token-carbon --submit --web' : 'Save locally without signing in. To join, run npx token-carbon --submit --web'}</div>
         </div>
         `}
 
@@ -455,7 +457,7 @@ export function renderHtmlTemplate(data) {
         <div class="board-preview">
           <div class="board-preview-title">
             <span>${isZh ? '🔥 当前风云榜 TOP 10 对照' : '🔥 LEADERBOARD TOP 10'}</span>
-            <a href="https://tokencarbon.si" target="_blank" rel="noopener noreferrer">${isZh ? '查看完整榜单 →' : 'View Full Board →'}</a>
+            <a href="https://tokencarbon.si/#board" target="_blank" rel="noopener noreferrer">${isZh ? '查看完整榜单 →' : 'View Full Board →'}</a>
           </div>
           <ol class="board-list" id="boardList">
             ${offline

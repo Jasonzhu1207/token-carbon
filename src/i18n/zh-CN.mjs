@@ -85,7 +85,7 @@ export default {
     }
   ],
   footer: {
-    disclaimer: '',
+    disclaimer: '用电与碳排为粗略估算 · tokencarbon.si',
     slogan: '谢谢惠顾，下次少烧点',
     webPrompt: '加 --web 可以在浏览器里看海报版'
   },
@@ -97,7 +97,7 @@ export default {
     copied: '已复制',
     copyFailed: '复制失败，试试存为 PNG',
     switchLang: 'English',
-    note: '按公开研究粗略估算，差一个数量级也正常',
+    note: '按固定系数粗略估算，实际用电取决于模型、硬件和机房。',
     started: (url) => `海报在这里: ${url}`,
     stop: 'Ctrl+C 退出'
   },
@@ -106,8 +106,10 @@ export default {
     failed: (msg) => `出错了: ${msg}`
   },
   leaderboard: {
-    askJoin: '上排行榜吗？[Y/n] ',
-    disclosure: '上榜会用你的 GitHub 账号上传几个总数：2026 年度和最近 30 天的 token 数、对话轮数、活跃天数，外加每个工具 (Codex、Claude Code 之类) 各自的 token 数和轮数。对话内容、路径、项目名都不传。每天 (UTC) 能交一次，之后再交会覆盖旧的，不累加。',
+    askJoin: '公开上榜？[y/N] ',
+    disclosure: year => `可选公开榜单 · ${year} 年度及提交前 30 天（年内），与当前小票的筛选区间无关。\n公开 GitHub 用户名、ID、token 总数、估算用电和碳排、轮数、活跃天数及提交日期。\n上传分项 token 和分工具用量汇总，不传对话、路径、项目名或模型名。\n每天限交一次（UTC），下次更新覆盖旧数据。在 tokencarbon.si 登录可撤榜。`,
+    empty: '本年度没有可提交的用量。小票仍可保存。',
+    wrongSeason: '榜单已跨年，请确认系统时间并使用最新版重新统计。',
     askWeb: '在浏览器里看海报？[Y/n] ',
     loginWebTitle: '第一次上榜要用 GitHub 登录。不申请任何权限，只确认你是谁。',
     loginWebOpened: '  浏览器已经打开，点 Authorize 就行。',
@@ -125,10 +127,10 @@ export default {
     dryRunTitle: '--dry-run: 下面就是会上传的全部内容，这次不发送。',
     submitting: '提交中…',
     submitted: (login) => `${login} 已上榜。`,
-    rankLine: (all, d30, total, beat) => `  2026 年度第 ${all ?? '?'} 名${beat !== null && beat !== undefined ? ` (击败了 ${beat}% 的用户)` : ''} · 近 30 天第 ${d30 ?? '?'} 名 · 共 ${total ?? '?'} 人`,
-    rankUnknown: (total) => `  榜上现在 ${total ?? '?'} 人，你的名次去网页上看。`,
+    rankLine: (year, rank, d30, total, beat) => `  ${year} 年度第 ${rank} 名${beat != null ? `（超过本榜 ${beat}% 的参与者）` : ''}${d30 ? ` · 提交前 30 天第 ${d30} 名` : ''} · 年度共 ${total} 人`,
+    rankUnknown: total => `  已参加年度榜，共 ${total} 人。大榜仅展示前 100 位的名次。`,
     board: (url) => `  榜单: ${url}`,
-    alreadyToday: '今天交过了，明天 (UTC) 再来。',
+    alreadyToday: '今天已提交，读取已有战报。下个 UTC 日可更新。',
     capacity: '今天的提交名额满了，明天 (UTC) 再试。',
     sessionExpired: '登录失效了，再运行一次重新登录。',
     failed: (code) => `提交失败 (${code})，小票不受影响。`,

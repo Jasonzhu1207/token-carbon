@@ -1,5 +1,30 @@
 import { wrapText, visualWidth, formatLocalDateTime } from './ascii-receipt.mjs';
 
+import { calculatePhysics, CONSTANTS } from '../engine/physics.mjs';
+import { calculateEquivalents } from '../engine/equivalents.mjs';
+
+/** A same-day retry can refer to an older upload, even from a different machine. */
+export function rankingData(data) {
+  const sub = data.submission || data.rankInfo;
+  if (!sub) return data;
+  if (Number.isFinite(sub.tokens?.all) && Number.isFinite(sub.kwh?.all)) {
+    const kwh = sub.kwh.all;
+    const grams = kwh * CONSTANTS.CARBON_INTENSITY_G_PER_KWH;
+    const physics = {
+      tokens: { total: sub.tokens.all }, energy: { facilityKwh: kwh },
+      carbon: { grams, kg: grams / 1000 }, savings: { kwh: 0, carbonKg: 0 }
+    };
+    const byApp = Object.fromEntries(Object.entries(sub.agents?.all || {}).map(([key, v]) =>
+      [key, { total: v[0] ?? v.tokens, turns: v[1] ?? v.turns }]));
+    const registry = { byApp, stats: { totalTurns: sub.turns?.all } };
+    return { ...data, physics, registry, equivalents: calculateEquivalents(physics) };
+  }
+  const registry = data.windows?.annual;
+  if (!registry) return data;
+  const physics = calculatePhysics(registry.tokens);
+  return { ...data, registry, physics, equivalents: calculateEquivalents(physics) };
+}
+
 function escapeXml(unsafe) {
   if (unsafe === undefined || unsafe === null) return '';
   return String(unsafe)
@@ -69,11 +94,12 @@ export function wrapReceiptComment(comment, maxWidth = 60) {
  * @returns {string} SVG 文本
  */
 export function renderRankingSvgReceipt(data) {
-  const { physics, equivalents, i18n, registry } = data;
+  const { physics, equivalents, i18n, registry } = rankingData(data);
   const lang = i18n?.lang || 'zh';
   const isZh = lang === 'zh';
 
   const sub = data.submission || data.rankInfo || {};
+  const season = Number(sub.season || data.windows?.season) || new Date().getUTCFullYear();
   const rank = sub.rank || {};
   const beat = sub.beat || {};
   const login = sub.login || (sub.session && sub.session.login) || (data.session && data.session.login) || null;
@@ -82,7 +108,7 @@ export function renderRankingSvgReceipt(data) {
   const rankAll = rank.all ?? sub.rankAll ?? null;
   const rank30d = rank.d30 ?? sub.rank30d ?? null;
   const isSubmitted = Boolean(rankAll || sub.ok || totalUsers);
-  const beatVal = beat.all ?? sub.beatVal ?? (rankAll && totalUsers ? Number(Math.max(0, Math.min(100, ((totalUsers - rankAll) / totalUsers) * 100)).toFixed(1)) : null);
+  const beatVal = beat.all ?? sub.beatVal ?? null;
 
   // Verdict
   const totalTokens = physics?.tokens?.total || 0;
@@ -115,14 +141,14 @@ export function renderRankingSvgReceipt(data) {
   // Header
   const titleText = 'VIBE CODING CARBON BOARD';
   const subTitle = isSubmitted
-    ? (isZh ? '- 上榜认证战报 -' : '- RANKING RECEIPT -')
+    ? (isZh ? '- 上榜战报 -' : '- RANKING RECEIPT -')
     : (isZh ? '- 本地战报预览 -' : '- LOCAL SUMMARY CARD -');
   addRow('center', { text: titleText, size: 15, weight: 'bold', fill: '#1c1b18', gap: 18 });
   addRow('center', { text: subTitle, size: 11, fill: '#77736a', gap: 14 });
   addRow('divider', { style: 'dash', gap: 24 });
 
   // Metadata
-  const nowStr = formatLocalDateTime().slice(0, 10);
+  const nowStr = (isSubmitted && sub.submittedDay) || formatLocalDateTime().slice(0, 10);
   const coderDisplay = login ? `@${login}` : (isZh ? '本地开发者' : 'Local Coder');
   addRow('twoEnds', { left: 'CODER:', right: coderDisplay, size: 12, leftFill: '#77736a', rightFill: '#1c1b18', rightWeight: 'bold', gap: 20 });
   addRow('twoEnds', { left: 'DATE:', right: nowStr, size: 11, leftFill: '#77736a', rightFill: '#77736a', gap: 12 });
@@ -130,13 +156,13 @@ export function renderRankingSvgReceipt(data) {
 
   // Big Rank Block
   if (rankAll) {
-    addRow('center', { text: isZh ? '[ 2026 年度总排位 ]' : '[ 2026 ANNUAL STANDING ]', size: 12, weight: 'bold', fill: '#0284c7', gap: 44 });
+    addRow('center', { text: isZh ? `[ ${season} 年度总排位 ]` : `[ ${season} ANNUAL STANDING ]`, size: 12, weight: 'bold', fill: '#0284c7', gap: 44 });
     addRow('center', { text: `NO. ${String(rankAll).padStart(2, '0')}`, size: 40, weight: '900', fill: '#c8321e', gap: 26 });
     if (beatVal !== null) {
-      addRow('center', { text: isZh ? `>>> 击败了 ${beatVal}% 的 AI 程序员 <<<` : `>>> Beats ${beatVal}% of AI Coders <<<`, size: 13, weight: 'bold', fill: '#16a34a', gap: 20 });
+      addRow('center', { text: isZh ? `>>> 超过本榜 ${beatVal}% 的参与者 <<<` : `>>> Ahead of ${beatVal}% on this board <<<`, size: 13, weight: 'bold', fill: '#16a34a', gap: 20 });
     }
     const subStandingText = rank30d && totalUsers
-      ? (isZh ? `( 近 30 天第 ${rank30d} 名 · 共 ${totalUsers} 人 )` : `( Last 30 Days: #${rank30d} · ${totalUsers} people )`)
+      ? (isZh ? `( 提交前 30 天第 ${rank30d} 名 · 年度共 ${totalUsers} 人 )` : `( 30 days at submission #${rank30d} · annual n=${totalUsers} )`)
       : totalUsers
         ? (isZh ? `( 榜上共 ${totalUsers} 人 )` : `( Total ${totalUsers} people on board )`)
         : '';
@@ -144,16 +170,16 @@ export function renderRankingSvgReceipt(data) {
       addRow('center', { text: subStandingText, size: 11, fill: '#77736a', gap: 16 });
     }
   } else if (isSubmitted) {
-    addRow('center', { text: isZh ? '[ 2026 年度总排位 ]' : '[ 2026 ANNUAL STANDING ]', size: 12, weight: 'bold', fill: '#0284c7', gap: 38 });
+    addRow('center', { text: isZh ? `[ ${season} 年度总排位 ]` : `[ ${season} ANNUAL STANDING ]`, size: 12, weight: 'bold', fill: '#0284c7', gap: 38 });
     addRow('center', { text: isZh ? '已上榜' : 'LISTED', size: 30, weight: '900', fill: '#c8321e', gap: 24 });
     addRow('center', { text: isZh ? '数据已收录于碳排放榜' : 'Your stats are on the board', size: 12, weight: 'bold', fill: '#16a34a', gap: 18 });
     if (totalUsers) {
-      addRow('center', { text: isZh ? `( 榜上共 ${totalUsers} 人 · 前往官网查看名次 )` : `( ${totalUsers} people on board · Check site for rank )`, size: 11, fill: '#77736a', gap: 16 });
+      addRow('center', { text: isZh ? `( 榜上共 ${totalUsers} 人 · 大榜显示前 100 位 )` : `( ${totalUsers} people on board · Top 100 shown )`, size: 11, fill: '#77736a', gap: 16 });
     }
   } else {
     const localPeriod = isZh
-      ? (registry?.timeFilter?.labelZh || '2026 年度')
-      : (registry?.timeFilter?.label || 'Year 2026');
+      ? (registry?.timeFilter?.labelZh || `${season} 年度`)
+      : (registry?.timeFilter?.label || `Year ${season}`);
     addRow('center', { text: isZh ? `[ ${localPeriod}本地战报 ]` : `[ ${localPeriod.toUpperCase()} LOCAL SUMMARY ]`, size: 12, weight: 'bold', fill: '#0284c7', gap: 38 });
     addRow('center', { text: isZh ? '尚未上榜' : 'UNRANKED', size: 28, weight: '900', fill: '#77736a', gap: 24 });
     addRow('center', { text: isZh ? '运行 npx token-carbon --submit 解锁排位' : 'Run npx token-carbon --submit to unlock rank', size: 11, fill: '#77736a', gap: 18 });
@@ -184,7 +210,7 @@ export function renderRankingSvgReceipt(data) {
     gap: 22
   });
 
-  const turns = registry?.stats?.totalTurns ?? sub.turns ?? sub.turnsAll ?? null;
+  const turns = registry?.stats?.totalTurns ?? sub.turns?.all ?? sub.turnsAll ?? null;
   if (turns) {
     addRow('twoEnds', {
       left: isZh ? '对话总轮数:' : 'Total Turns:',
@@ -198,7 +224,7 @@ export function renderRankingSvgReceipt(data) {
 
   if (topAppStr) {
     addRow('twoEnds', {
-      left: isZh ? '主力武器:' : 'Primary Tool:',
+      left: isZh ? '常用工具:' : 'Primary Tool:',
       right: topAppStr,
       size: 12,
       leftFill: '#1c1b18',
@@ -230,6 +256,7 @@ export function renderRankingSvgReceipt(data) {
 
   // Footer
   addRow('divider', { style: 'solid', gap: 26 });
+  addRow('center', { text: isZh ? '用电与碳排为粗略估算' : 'Estimated energy and emissions', size: 11, fill: '#635f57', gap: 18 });
   addRow('center', { text: 'tokencarbon.si', size: 12, weight: 'bold', letterSpacing: '2px', fill: '#1c1b18', gap: 20 });
 
   const totalHeight = currentY + 12;

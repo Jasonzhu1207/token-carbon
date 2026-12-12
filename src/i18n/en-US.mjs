@@ -85,7 +85,7 @@ export default {
     }
   ],
   footer: {
-    disclaimer: '',
+    disclaimer: 'Energy and CO2 estimates · tokencarbon.si',
     slogan: 'Thanks for burning with us',
     webPrompt: 'Add --web to see the poster version in a browser'
   },
@@ -97,7 +97,7 @@ export default {
     copied: 'Copied',
     copyFailed: 'Copy failed, try Save PNG',
     switchLang: '中文',
-    note: 'A rough estimate from public research. Could be off by 10x.',
+    note: 'Estimates use fixed assumptions. Actual energy varies by model, hardware and data center.',
     started: (url) => `Poster ready at ${url}`,
     stop: 'Ctrl+C to quit'
   },
@@ -106,8 +106,10 @@ export default {
     failed: (msg) => `Something went wrong: ${msg}`
   },
   leaderboard: {
-    askJoin: 'Join the leaderboard? [Y/n] ',
-    disclosure: 'Joining uploads a few totals under your GitHub account: token counts, turns and active days, for 2026 and for the last 30 days, plus token and turn counts per tool (Codex, Claude Code, etc.). No conversations, paths or project names. One submission per UTC day; a later one replaces it instead of adding up.',
+    askJoin: 'Publish my stats to the board? [y/N] ',
+    disclosure: year => `Optional public board · ${year} and the prior 30 days within that year, regardless of receipt filters.\nPublic fields include your GitHub handle and ID, tokens, estimated energy and carbon, turns, active days and submission date.\nAlso sends token breakdowns and per-tool totals. No chats, paths, project or model names.\nOne update per UTC day replaces your prior entry. Sign in at tokencarbon.si to remove it.`,
+    empty: 'No usage this year to publish. You can still save the receipt.',
+    wrongSeason: 'The season changed. Check your clock and run the latest version.',
     askWeb: 'Open the poster in a browser? [Y/n] ',
     loginWebTitle: 'First submission needs a GitHub sign-in. No permissions requested; it only checks who you are.',
     loginWebOpened: '  Browser is open. Click Authorize.',
@@ -125,10 +127,10 @@ export default {
     dryRunTitle: '--dry-run: this is everything that would be uploaded. Nothing is sent.',
     submitting: 'Submitting…',
     submitted: (login) => `You're on the board, ${login}.`,
-    rankLine: (all, d30, total, beat) => `  2026 #${all ?? '?'}${beat !== null && beat !== undefined ? ` (beats ${beat}%)` : ''} · Last 30 days #${d30 ?? '?'} · ${total ?? '?'} people`,
-    rankUnknown: (total) => `  ${total ?? '?'} people on the board. Check the site for your rank.`,
+    rankLine: (year, rank, d30, total, beat) => `  ${year} #${rank}${beat != null ? ` (ahead of ${beat}% on this board)` : ''}${d30 ? ` · 30 days at submission #${d30}` : ''} · ${total} on the annual board`,
+    rankUnknown: total => `  Listed among ${total} participants. Large boards show ranks for the top 100 only.`,
     board: (url) => `  Board: ${url}`,
-    alreadyToday: 'Already submitted today. Come back after midnight UTC.',
+    alreadyToday: 'Already submitted today. Loading your saved results. Update after midnight UTC.',
     capacity: 'Too many submissions today. Try again after midnight UTC.',
     sessionExpired: 'Your sign-in expired. Run it again to sign back in.',
     failed: (code) => `Submit failed (${code}). Your receipt is fine.`,

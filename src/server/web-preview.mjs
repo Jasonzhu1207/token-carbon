@@ -1,9 +1,8 @@
 import http from 'node:http';
-import { exec } from 'node:child_process';
 import { renderHtmlTemplate } from '../formatters/html-template.mjs';
 import { renderSvgReceipt } from '../formatters/svg-receipt.mjs';
 import { renderRankingSvgReceipt } from '../formatters/ranking-receipt.mjs';
-import { apiBase, loadSession } from '../leaderboard/client.mjs';
+import { apiBase, openBrowser } from '../leaderboard/client.mjs';
 import { FAVICON_DATA_URI } from '../formatters/logo-assets.mjs';
 import { getI18n } from '../i18n/index.mjs';
 import { TimeFilter } from '../collectors/time-filter.mjs';
@@ -59,7 +58,7 @@ export async function startWebPreview(initialData, options = {}) {
   const registry = new CollectorRegistry();
 
   const safeSubmission = sanitizeSubmission(options.submission || initialData.submission || null);
-  const rawSession = offline ? null : (initialData.session || (!safeSubmission ? loadSession() : null));
+  const rawSession = offline ? null : initialData.session;
   const safeSession = sanitizeSessionMeta(rawSession);
 
   const previewData = {
@@ -185,13 +184,7 @@ export async function startWebPreview(initialData, options = {}) {
       console.log(`${web.stop}\n`);
 
       if (shouldOpenBrowser) {
-        const openCmd = process.platform === 'win32'
-          ? `start "" "${url}"`
-          : process.platform === 'darwin'
-            ? `open "${url}"`
-            : `xdg-open "${url}"`;
-
-        exec(openCmd, () => {});
+        void openBrowser(url);
       }
       resolve({ server, port: actualPort, url });
     });

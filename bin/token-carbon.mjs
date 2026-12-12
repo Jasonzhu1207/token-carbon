@@ -16,96 +16,47 @@ function getPackageVersion() {
 }
 
 function parseArgs(args) {
-  const options = {
-    all: false,
-    days: undefined,
-    since: undefined,
-    until: undefined,
-    year: undefined,
-    lang: undefined,
-    web: false,
-    port: 4321,
-    exportPath: null,
-    json: false,
-    noColor: false,
-    submit: false,
-    noSubmit: false,
-    dryRun: false,
-    logout: false,
-    device: false,
-    version: false,
-    help: false
-  };
-
+  const options = { port: 4321 };
+  const switches = new Map(Object.entries({
+    '-h': 'help', '--help': 'help', '-v': 'version', '--version': 'version',
+    '-a': 'all', '--all': 'all', '-w': 'web', '--web': 'web', '--json': 'json',
+    '--no-color': 'noColor', '--submit': 'submit', '--no-submit': 'noSubmit',
+    '--dry-run': 'dryRun', '--logout': 'logout', '--device': 'device'
+  }));
+  const fields = new Map(Object.entries({
+    '-d': 'days', '--days': 'days', '-y': 'year', '--year': 'year',
+    '--since': 'since', '--from': 'since', '--until': 'until', '--to': 'until',
+    '-p': 'port', '--port': 'port', '-l': 'lang', '--lang': 'lang',
+    '--export': 'exportPath', '--svg': 'exportPath'
+  }));
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (arg === '-h' || arg === '--help') {
-      options.help = true;
-    } else if (arg === '-v' || arg === '--version') {
-      options.version = true;
-    } else if (arg === '-a' || arg === '--all') {
-      options.all = true;
-    } else if (arg === '-d' || arg === '--days') {
-      options.days = Number(args[++i]);
-    } else if (arg.startsWith('--days=')) {
-      options.days = Number(arg.slice('--days='.length));
-    } else if (arg.startsWith('-d=')) {
-      options.days = Number(arg.slice('-d='.length));
-    } else if (arg === '--since' || arg === '--from') {
-      options.since = args[++i];
-    } else if (arg.startsWith('--since=')) {
-      options.since = arg.slice('--since='.length);
-    } else if (arg.startsWith('--from=')) {
-      options.since = arg.slice('--from='.length);
-    } else if (arg === '--until' || arg === '--to') {
-      options.until = args[++i];
-    } else if (arg.startsWith('--until=')) {
-      options.until = arg.slice('--until='.length);
-    } else if (arg.startsWith('--to=')) {
-      options.until = arg.slice('--to='.length);
-    } else if (arg === '--year' || arg === '-y') {
-      options.year = Number(args[++i]);
-    } else if (arg.startsWith('--year=')) {
-      options.year = Number(arg.slice('--year='.length));
-    } else if (arg.startsWith('-y=')) {
-      options.year = Number(arg.slice('-y='.length));
-    } else if (arg === '-w' || arg === '--web') {
-      options.web = true;
-    } else if (arg === '--port' || arg === '-p') {
-      options.port = Number(args[++i]);
-    } else if (arg.startsWith('--port=')) {
-      options.port = Number(arg.slice('--port='.length));
-    } else if (arg.startsWith('-p=')) {
-      options.port = Number(arg.slice('-p='.length));
-    } else if (arg === '--export' || arg === '--svg') {
-      options.exportPath = args[++i];
-    } else if (arg.startsWith('--export=')) {
-      options.exportPath = arg.slice('--export='.length);
-    } else if (arg.startsWith('--svg=')) {
-      options.exportPath = arg.slice('--svg='.length);
-    } else if (arg === '--json') {
-      options.json = true;
-    } else if (arg === '--no-color') {
-      options.noColor = true;
-    } else if (arg === '--submit') {
-      options.submit = true;
-    } else if (arg === '--no-submit') {
-      options.noSubmit = true;
-    } else if (arg === '--dry-run') {
-      options.dryRun = true;
-    } else if (arg === '--logout') {
-      options.logout = true;
-    } else if (arg === '--device') {
-      options.device = true;
-    } else if (arg === '--lang' || arg === '-l') {
-      options.lang = args[++i];
-    } else if (arg.startsWith('--lang=')) {
-      options.lang = arg.slice('--lang='.length);
-    } else if (arg.startsWith('-l=')) {
-      options.lang = arg.slice('-l='.length);
+    if (switches.has(arg)) {
+      options[switches.get(arg)] = true;
+      continue;
+    }
+    const flag = arg.split('=', 1)[0];
+    const key = fields.get(flag);
+    if (!key) throw Error(`Unknown option / 未知参数 ${flag}  (--help)`);
+    const value = arg === flag ? args[++i] : arg.slice(flag.length + 1);
+    if (!value || value.startsWith('-')) throw Error(`Missing or invalid value / 缺少有效参数 ${flag}`);
+    if (['days', 'year', 'port'].includes(key)) {
+      if (!/^\d+$/.test(value)) throw Error(`Expected an integer / 需要整数 ${flag}`);
+      options[key] = Number(value);
+    } else {
+      if ((key === 'since' || key === 'until') && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        throw Error(`${flag} YYYY-MM-DD`);
+      }
+      if (key === 'lang' && !/^(zh|en)(-CN|-US)?$/i.test(value)) throw Error('--lang zh | en');
+      options[key] = value;
     }
   }
-
+  if (options.port < 0 || options.port > 65535) throw Error('--port 0–65535');
+  if ((options.submit && (options.noSubmit || options.dryRun)) ||
+      (options.json && (options.submit || options.dryRun || options.web || options.exportPath)) ||
+      (options.logout && (options.submit || options.dryRun || options.web || options.json || options.exportPath))) {
+    throw Error('Conflicting options / 选项冲突 (--help)');
+  }
   return options;
 }
 
@@ -117,7 +68,7 @@ token-carbon - 把 AI 编程工具的 token 用量折成电和碳，打成一张
   token-carbon [选项]
 
 时间范围 (Period):
-  (默认)                 2026 全年
+  (默认)                 当前本地年份
   -a, --all              全部历史
   -d, --days <N>         最近 N 天
   --since <YYYY-MM-DD>   起始日期
@@ -135,8 +86,8 @@ token-carbon - 把 AI 编程工具的 token 用量折成电和碳，打成一张
   -v, --version          显示版本号
   -h, --help             显示这段帮助
 
-排行榜 (Leaderboard，交互终端里打印完会问一句，回车就是同意):
-  --submit               不问，直接上榜 (第一次要 GitHub 登录)
+排行榜 (Leaderboard，默认不上榜，输入 y 才同意):
+  --submit               上传本年度和提交前 30 天的汇总，首次需要 GitHub 登录
   --no-submit            不问，也不上传 (完全本地，不发起网络请求)
   --dry-run              只看会上传什么，不发送
   --device               用验证码登录 (SSH、无图形界面时默认就是这个)
@@ -145,14 +96,22 @@ token-carbon - 把 AI 编程工具的 token 用量折成电和碳，打成一张
 
 示例 (Examples):
   npx token-carbon
+  npx token-carbon --no-submit --web
   npx token-carbon --days 7
   npx token-carbon --all --web
-  npx token-carbon --export ./2026-carbon-receipt.svg
+  npx token-carbon --export ./carbon-receipt.svg
 `);
 }
 
 async function main() {
-  const options = parseArgs(process.argv.slice(2));
+  let options;
+  try {
+    options = parseArgs(process.argv.slice(2));
+  } catch (err) {
+    console.error(err.message);
+    process.exitCode = 1;
+    return;
+  }
 
   if (options.version) {
     console.log(getPackageVersion());
@@ -170,12 +129,33 @@ async function main() {
   }
 
   try {
-    const data = await runVibeCarbon(options);
+    const interactive = isInteractive();
+    const ask = interactive && !options.noSubmit && !options.submit && !options.dryRun &&
+      !options.json && !options.exportPath;
+    const showProgress = process.stderr.isTTY && !options.json;
+    const zh = getI18n(options.lang).lang === 'zh';
+    const progress = n => {
+      if (showProgress) process.stderr.write(`\r${zh ? '正在统计本机日志' : 'Reading local logs'}… ${n}/7`);
+    };
+    let completed = 0, data;
+    progress(0);
+    try {
+      data = await runVibeCarbon({
+        ...options, includeLeaderboard: ask || options.submit || options.dryRun,
+        onProgress: () => progress(++completed)
+      });
+    } finally {
+      if (showProgress) process.stderr.write('\r\x1b[2K');
+    }
+    const warnings = Object.entries(data.registry.collectors).filter(([, c]) => c.warning).map(([key]) => key);
+    if (warnings.length && !options.json) {
+      console.error(zh ? '部分日志无法读取，结果可能偏低' : 'Some logs could not be read. Totals may be low.', warnings.join(', '));
+    }
 
     // 1. JSON 模式
     if (options.json) {
       console.log(JSON.stringify(data, null, 2));
-      process.exit(0);
+      return;
     }
 
     // 2. 导出 SVG 模式
@@ -184,9 +164,7 @@ async function main() {
       const absPath = path.resolve(process.cwd(), options.exportPath);
       fs.writeFileSync(absPath, svg, 'utf8');
       console.log(`\n${data.i18n.t.cli.exported(absPath)}`);
-      if (!options.web) {
-        process.exit(0);
-      }
+      if (!options.web && !options.submit && !options.dryRun) return;
     }
 
     // 3/4. 终端小票 (--web 时随后进入 Web 预览)
@@ -194,35 +172,30 @@ async function main() {
     console.log(receipt);
 
     const t = data.i18n.t.leaderboard;
-    const interactive = isInteractive();
-
+    const canSubmit = data.windows?.annual.tokens.total > 0;
     let lastSubmission = null;
+    let wantWeb = options.web;
 
-    // --submit / --dry-run: 用户已显式表态, 无需询问 (非交互环境下只允许已登录的会话)
     if (options.dryRun) {
       await joinLeaderboard(data, { dryRun: true });
-    } else if (options.submit && !options.noSubmit) {
-      if (!interactive && !loadSession()) {
-        console.log(`\n${t.nonInteractive}`);
-      } else {
+    } else if (options.submit) {
+      if (!canSubmit) console.log(t.empty);
+      else if (!interactive && !loadSession()) console.log(t.nonInteractive);
+      else {
+        console.log(t.disclosure(data.windows.season));
         lastSubmission = await joinLeaderboard(data, { device: options.device });
       }
-    }
-
-    // 默认交互: 先问是否上榜, 再问是否打开 Web, 回车均为 yes
-    let wantWeb = options.web;
-    if (interactive && !options.noSubmit) {
+      if (!lastSubmission) process.exitCode = 1;
+    } else if (ask) {
       const prompter = createPrompter();
       try {
-        if (!options.submit && !options.dryRun) {
-          console.log(`\n${t.disclosure}`);
+        if (canSubmit && data.registry.tokens.total > 0) {
+          console.log(`\n${t.disclosure(data.windows.season)}`);
           if (await prompter.confirm(t.askJoin)) {
             lastSubmission = await joinLeaderboard(data, { device: options.device });
           }
         }
-        if (!options.web && !options.submit && !options.dryRun) {
-          wantWeb = await prompter.confirm(t.askWeb);
-        }
+        if (!wantWeb) wantWeb = await prompter.confirm(t.askWeb, true);
       } finally {
         prompter.close();
       }
@@ -234,7 +207,7 @@ async function main() {
       await startWebPreview(data, {
         port: options.port,
         submission: lastSubmission,
-        offline: options.noSubmit
+        offline: options.noSubmit || options.dryRun
       });
     }
   } catch (err) {
