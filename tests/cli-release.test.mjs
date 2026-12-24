@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import { startWebPreview, runVibeCarbon, renderHtmlTemplate, renderSvgReceipt, renderRankingSvgReceipt } from '../src/index.mjs';
 import { AGENT_KEYS } from '../src/leaderboard/agents.mjs';
 import { apiBase, buildSubmission } from '../src/leaderboard/client.mjs';
@@ -31,6 +32,65 @@ test('CLI rejects invalid options before reading logs and skips auth for an empt
   const data = JSON.parse(json.stdout);
   assert.equal(data.registry.tokens.total, 0);
   assert.equal(data.windows, undefined);
+});
+
+test('CLI offers Enter to publish annual usage only at the interactive board prompt', t => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'tc-prompt-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const env = { ...process.env, HOME: dir, USERPROFILE: dir, LOCALAPPDATA: dir, APPDATA: dir,
+    DSH_HOME: dir, DEVIN_HOME: dir, GROK_HOME: dir, CODEX_HOME: dir, TOKEN_CARBON_NO_BROWSER: '1',
+    TOKEN_CARBON_API: 'http://127.0.0.1:1', TZ: 'UTC', LC_ALL: 'zh_CN', CI: '', TC_TEST_PIPE: '' };
+  const folder = path.join(dir, '.claude', 'projects');
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, 'demo.jsonl'), JSON.stringify({
+    type: 'assistant', timestamp: new Date().toISOString(),
+    message: { id: 'demo', model: 'local-model', usage: { input_tokens: 1234, output_tokens: 10 } }
+  }));
+  fs.mkdirSync(path.join(dir, '.token-carbon'));
+  fs.writeFileSync(path.join(dir, '.token-carbon', 'session.json'), JSON.stringify({
+    session: 'fixture', login: 'Tester', id: 1, api: env.TOKEN_CARBON_API, exp: Date.now() / 1000 + 3600
+  }));
+  // Exercise the real readline prompt and request builder without hitting GitHub or a live board.
+  const mock = path.join(dir, 'mock.mjs');
+  fs.writeFileSync(mock, `
+    if (!process.env.TC_TEST_PIPE) process.stdin.isTTY = process.stdout.isTTY = true;
+    globalThis.fetch = async (url, options) => {
+      console.error('REQUEST', url, options.body);
+      if (url === 'https://github.com/login/device/code') {
+        return Response.json({ device_code: 'demo', user_code: 'DEMO', verification_uri: 'https://example.org', interval: 0.001 });
+      }
+      if (url === 'https://github.com/login/oauth/access_token') return Response.json({ error: 'access_denied' });
+      return Response.json({ ok: true, login: 'Tester', rank: { all: 1 }, totalUsers: 1 });
+    };
+  `);
+  function cli(input, args = [], overrides = {}) {
+    const result = spawnSync(process.execPath, ['--import', pathToFileURL(mock).href, './bin/token-carbon.mjs', ...args],
+      { input, encoding: 'utf8', timeout: 10_000, env: { ...env, ...overrides } });
+    assert.equal(result.status, 0, result.error?.message || result.stderr);
+    return result;
+  }
+  const annual = cli('\r');
+  assert.match(annual.stdout, /公开 GitHub[\s\S]+按回车提交，输入 n 跳过 \[Y\/n\][\s\S]+Tester 已上榜/);
+  assert.match(annual.stderr, /REQUEST http:\/\/127\.0\.0\.1:1\/api\/submit .*"input":1234/);
+  assert.equal(annual.stderr.match(/REQUEST/g).length, 1);
+  assert.doesNotMatch(annual.stderr, /local-model|demo.jsonl/);
+  for (const input of ['n\r', 'x\r', '\x03', '']) assert.doesNotMatch(cli(input).stderr, /REQUEST/);
+  assert.match(cli('\r', ['--lang', 'en']).stdout, /Press Enter to publish or type n to skip \[Y\/n\]/);
+  const filtered = ['--lang', 'en', '--days', '7'];
+  const skip = cli('\r', filtered);
+  assert.match(skip.stdout, /press Enter to skip \[y\/N\]/);
+  assert.doesNotMatch(skip.stderr, /REQUEST/);
+  assert.match(cli('y\r', filtered).stderr, /REQUEST/);
+  for (const result of [cli('\r', [], { CI: 'true' }), cli('\r', [], { TC_TEST_PIPE: '1' }),
+    cli('\r', ['--no-submit']), cli('\r', ['--dry-run']), cli('\r', ['--json']),
+    cli('\r', ['--export', path.join(dir, 'receipt.svg')])]) {
+    assert.doesNotMatch(result.stdout, /公开上榜？/);
+    assert.doesNotMatch(result.stderr, /REQUEST/);
+  }
+  fs.unlinkSync(path.join(dir, '.token-carbon', 'session.json'));
+  const firstRun = cli('\r', ['--device']);
+  assert.match(firstRun.stdout, /取消了授权/);
+  assert.doesNotMatch(firstRun.stderr, /api\/submit/);
 });
 
 test('Receipt follows the selection, ranking follows the published year even when rerun on a different machine', async t => {

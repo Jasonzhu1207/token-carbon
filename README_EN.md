@@ -2,17 +2,21 @@
 
 How much electricity did your AI coding tools use this year? Print a receipt with your local token counts, estimated energy, emissions and favorite tools.
 
-[Website](https://tokencarbon.si/?lang=en) · [Sample receipt](https://tokencarbon.si/sample-en.svg) · [Privacy and withdrawal](https://tokencarbon.si/?lang=en#privacy) · [Feedback](https://tokencarbon.si/?lang=en#feedback) · [中文说明](https://tokencarbon.si/?lang=zh#guide)
+[Leaderboard](https://tokencarbon.si/?lang=en#board) · [Sample receipt](https://tokencarbon.si/sample-en.svg) · [Privacy and withdrawal](https://tokencarbon.si/?lang=en#privacy) · [Feedback](https://tokencarbon.si/?lang=en#feedback) · [中文说明](https://github.com/Jasonzhu1207/token-carbon/blob/main/README.md)
 
-## Start locally
+## Print your receipt and see where you rank
 
-On the computer where you use your coding tools, install [Node.js](https://nodejs.org/en/download) **22.15.0 or newer**. Open a terminal and run the following command.
+Open a terminal on the computer you code on. You’ll need [Node.js](https://nodejs.org/en/download) **22.15.0 or newer**.
 
 ```sh
-npx token-carbon@latest --no-submit --web
+npx token-carbon@latest
 ```
 
-npx may contact npm to download the package and ask you to confirm the install. The CLI has no runtime npm dependencies. This command needs no sign-in and does not upload usage. Save a PNG, download an SVG or copy the image from your local preview. Press `Ctrl+C` in the terminal when finished.
+1. Review your annual receipt in the terminal. At the leaderboard prompt, **press Enter to publish or type `n` to skip** in 1.4.0 and later. In 1.3.0, type `y` to publish.
+2. Sign in with GitHub the first time you join. The board shows your GitHub username, numeric ID, usage totals and submission date. Chats, paths, project names and model names stay local. If you’re already signed in, confirming submits immediately.
+3. Press Enter at the browser prompt to save a PNG, download an SVG or copy the image. Press `Ctrl+C` in the terminal to stop the preview.
+
+Want a local receipt only? Run `npx token-carbon@latest --no-submit --web` to skip sign-in and uploads. npx may contact npm and ask to install the package. The CLI has no runtime npm dependencies.
 
 ## What gets counted
 
@@ -45,11 +49,11 @@ npx token-carbon@latest --since 2026-03-01 --until 2026-03-31 --export march.svg
 | `--lang zh`, `--lang en` | Choose Chinese or English. Defaults to system language |
 | `--help`, `--version` | Print help or version |
 
-## Optional public board
+## Joining and leaving the leaderboard
 
-Starting with version 1.3.0, pressing Enter skips the submission prompt. Submitting requires an explicit yes or `--submit`. Piped input, CI, `--json` and ordinary SVG exports skip the prompt. `--no-submit` also disables board requests in the preview.
+The annual receipt for the current board year defaults to publishing at the prompt. For other receipt periods, type `y` to confirm because the board uses a different date range. Piped input, CI, `--json` and ordinary SVG exports skip the prompt and submission by default. `--no-submit` also disables board requests in the preview.
 
-The first command below previews your payload locally. The second submits it.
+Use `--dry-run` to review the numbers locally or `--submit` to submit without the leaderboard prompt.
 
 ```sh
 npx token-carbon@latest --dry-run
@@ -82,7 +86,7 @@ Input already includes cache reads. Subtract reads to get uncached input. Total 
 
 ## Source and license
 
-MIT. To inspect the CLI before running it, download the archive and read `bin`, `src` and `LICENSE`.
+The [source on GitHub](https://github.com/Jasonzhu1207/token-carbon) is available under the MIT license. To inspect the CLI before running it, download the archive and read `bin`, `src` and `LICENSE`.
 
 ```sh
 npm pack token-carbon@latest --ignore-scripts

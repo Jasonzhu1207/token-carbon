@@ -92,10 +92,13 @@ Optional public board
   --device                               Use GitHub device sign-in for the first submission
   --logout                               Clear the CLI session only
 
-Interactive submission requires an explicit yes. Public fields and withdrawal:
+For the current board year's annual receipt, press Enter at the prompt to
+publish usage totals or type n to skip. For other periods, type y to publish.
+Public fields and withdrawal
   https://tokencarbon.si/#privacy
 
 Examples
+  npx token-carbon@latest
   npx token-carbon@latest --no-submit --web
   npx token-carbon@latest --days 7 --no-submit
   npx token-carbon@latest --export ./carbon-receipt.svg
@@ -127,7 +130,10 @@ token-carbon - 把 AI 编程工具的 token 用量折成电和碳，打成一张
   -v, --version          显示版本号
   -h, --help             显示这段帮助
 
-排行榜 (Leaderboard，默认不上榜，输入 y 才同意):
+公开榜单 (Leaderboard)
+  当前榜单年份的年度小票在上榜提示处按回车提交，输入 n 跳过。
+  其他统计区间需输入 y，提交范围仍按榜单年份计算。
+  公开字段与撤榜说明 https://tokencarbon.si/#privacy
   --submit               上传本年度和提交前 30 天的汇总，首次需要 GitHub 登录
   --no-submit            不问，也不上传 (统计在本机完成)
   --dry-run              只看会上传什么，不发送
@@ -240,7 +246,9 @@ async function main() {
       try {
         if (canSubmit && data.registry.tokens.total > 0) {
           console.log(`\n${t.disclosure(data.windows.season)}`);
-          if (await prompter.confirm(t.askJoin)) {
+          // A filtered receipt may show much less than the public annual totals.
+          const defaultJoin = data.timeFilter.year === data.windows.season;
+          if (await prompter.confirm(t.askJoin(defaultJoin), defaultJoin)) {
             lastSubmission = await joinLeaderboard(data, { device: options.device });
           }
         }

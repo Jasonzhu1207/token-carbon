@@ -2,19 +2,21 @@
 
 今年写代码，AI 用了多少电？用本机的 token 记录打一张年度小票，看看估算用电、碳排、常用工具，以及大约能烧开几壶水。
 
-[官网与示例小票](https://tokencarbon.si/) · [隐私与撤榜](https://tokencarbon.si/#privacy) · [反馈问题](https://tokencarbon.si/#feedback) · [English guide](https://tokencarbon.si/?lang=en#guide)
+[公开榜单](https://tokencarbon.si/#board) · [示例小票](https://tokencarbon.si/sample-zh.svg) · [隐私与撤榜](https://tokencarbon.si/#privacy) · [反馈问题](https://tokencarbon.si/#feedback) · [English](https://github.com/Jasonzhu1207/token-carbon/blob/main/README_EN.md)
 
-## 先在本地试用
+## 打印小票，看看你排第几
 
-在装有 [Node.js](https://nodejs.org/en/download) **22.15.0 或更高版本**、有编程工具使用记录的电脑上，打开终端运行以下命令。
+在平时写代码的电脑上打开终端，需要 [Node.js](https://nodejs.org/en/download) **22.15.0 或更高版本**。
 
 ```sh
-npx token-carbon@latest --no-submit --web
+npx token-carbon@latest
 ```
 
-首次使用时 npx 可能联网下载包并询问是否安装。CLI 没有运行时 npm 依赖。上面的命令无需登录，不上传用量。等浏览器打开本地预览后，可以保存 PNG、下载 SVG 或复制图片。完成后在终端按 `Ctrl+C` 停止预览。
+1. 终端会先打印年度小票。看到「公开上榜」时，**按回车提交，输入 `n` 跳过**（从 1.4.0 开始，1.3.0 需输入 `y`）。
+2. 首次上榜用 GitHub 登录，已登录则确认后直接提交。榜单公开 GitHub 用户名、数字 ID、用量汇总和提交日期。对话、路径、项目名和模型名留在本机。
+3. 看到「在浏览器里看海报」时按回车，就能保存 PNG、下载 SVG 或复制图片。按 `Ctrl+C` 停止预览。
 
-[查看中文样票（虚构数据）](https://tokencarbon.si/sample-zh.svg) · [View the English sample](https://tokencarbon.si/sample-en.svg)
+只想在本机看小票？运行 `npx token-carbon@latest --no-submit --web`，无需登录或上传。npx 可能联网下载包并询问是否安装。CLI 没有运行时 npm 依赖。
 
 ![Token Carbon 样票，3462 万 token 折合约 19.78 度电，数字为示例](https://tokencarbon.si/share.png)
 
@@ -49,11 +51,11 @@ npx token-carbon@latest --since 2026-03-01 --until 2026-03-31 --export march.svg
 | `--lang zh`、`--lang en` | 选择中文或英文，默认跟随系统 |
 | `--help`、`--version` | 查看帮助或版本 |
 
-## 可选的公开榜单
+## 上榜与撤榜
 
-1.3.0 起，交互提示默认为不上榜，直接回车会跳过。只有明确同意或传入 `--submit` 才会提交。管道、CI、`--json` 和单独的 `--export` 不主动询问。使用 `--no-submit` 也会关闭本地预览的榜单联网功能。
+只有与榜单同年的年度小票默认选中上榜。如果你选了最近 7 天、全部历史或其他年份，榜单仍会收到本年度汇总，因此需要输入 `y` 确认。管道、CI、`--json` 和单独的 `--export` 默认不询问、不提交。`--no-submit` 也会关闭本地预览的榜单联网功能。
 
-先用第一条命令检查要上传的数字。只有第二条命令会提交。
+可以用 `--dry-run` 在本机核对将要上传的数字，或用 `--submit` 跳过上榜询问并提交。
 
 ```sh
 npx token-carbon@latest --dry-run
@@ -86,7 +88,7 @@ CLI 把榜单签名会话存到 `~/.token-carbon/session.json`，网页另存于
 
 ## 代码与许可
 
-MIT。npm 压缩包内有 `LICENSE`、`bin`、`src` 和 `README_EN.md`。如需先检查源码，可以只下载压缩包再解压阅读。
+[GitHub 源码](https://github.com/Jasonzhu1207/token-carbon)采用 MIT 许可。想检查实际运行的 CLI，可以只下载 npm 压缩包，解压后查看 `bin`、`src` 和 `LICENSE`。
 
 ```sh
 npm pack token-carbon@latest --ignore-scripts

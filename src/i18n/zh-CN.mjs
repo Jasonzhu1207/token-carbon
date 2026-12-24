@@ -107,7 +107,9 @@ export default {
     failed: (msg) => `出错了: ${msg}`
   },
   leaderboard: {
-    askJoin: '公开上榜？[y/N] ',
+    askJoin: defaultJoin => defaultJoin
+      ? '公开上榜？按回车提交，输入 n 跳过 [Y/n] '
+      : '公开上榜？输入 y 提交年度汇总，按回车跳过 [y/N] ',
     disclosure: year => `可选公开榜单 · ${year} 年度及提交前 30 天（年内），与当前小票的筛选区间无关。\n公开 GitHub 用户名、ID、token 总数、估算用电和碳排、轮数、活跃天数及提交日期。\n上传分项 token 和分工具用量汇总，不传对话、路径、项目名或模型名。\n每天限交一次（UTC），保留至覆盖或撤榜。会话最长一年。在 tokencarbon.si 登录可撤榜。`,
     empty: '本年度没有可提交的用量。小票仍可保存。',
     wrongSeason: '榜单已跨年，请确认系统时间并使用最新版重新统计。',

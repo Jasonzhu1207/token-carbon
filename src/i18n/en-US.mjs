@@ -107,7 +107,9 @@ export default {
     failed: (msg) => `Something went wrong: ${msg}`
   },
   leaderboard: {
-    askJoin: 'Publish my stats to the board? [y/N] ',
+    askJoin: defaultJoin => defaultJoin
+      ? 'Join the public board? Press Enter to publish or type n to skip [Y/n] '
+      : 'Join the public board? Type y to publish annual stats or press Enter to skip [y/N] ',
     disclosure: year => `Optional public board · ${year} and the prior 30 days within that year, regardless of receipt filters.\nPublic fields include your GitHub handle and ID, tokens, estimated energy and carbon, turns, active days and submission date.\nAlso sends token breakdowns and per-tool totals. No chats, paths, project or model names.\nOne update per UTC day. Kept until replaced or withdrawn at tokencarbon.si. Sessions last up to one year.`,
     empty: 'No usage this year to publish. You can still save the receipt.',
     wrongSeason: 'The season changed. Check your clock and run the latest version.',

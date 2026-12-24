@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+
+- Start both guides with `npx token-carbon@latest` and link directly to the public leaderboard.
+- **Changed default.** At the interactive prompt for the current board year's annual receipt, press Enter to publish or type `n` to skip. A valid GitHub session allows immediate submission after confirmation. Other receipt periods still require a yes.
+- Keep `--no-submit` and `--dry-run` local. Piped input, CI and standalone exports still skip submission by default.
+
 ## 1.3.0
 
 - Count the current local year, honor local date boundaries and use one source scan for the receipt and both leaderboard summaries.

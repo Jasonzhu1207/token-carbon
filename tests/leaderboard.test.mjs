@@ -130,9 +130,14 @@ test('validate - utcDay formats epoch seconds', () => {
   assert.equal(utcDay(1760140800), '2025-10-11');
 });
 
-test('flow - publishing requires explicit consent, preview can default to yes', () => {
-  for (const a of ['y', 'Y', 'yes', '是']) assert.equal(isYes(a), true, JSON.stringify(a));
-  for (const a of ['', '  ', 'n', 'N', 'no', 'nope', 'x']) assert.equal(isYes(a), false, JSON.stringify(a));
+test('flow - only Enter takes the displayed default, missing or invalid input declines', () => {
+  for (const defaultYes of [true, false]) {
+    for (const a of ['y', 'Y', 'yes', '是', '好']) assert.equal(isYes(a, defaultYes), true, JSON.stringify(a));
+    for (const a of [undefined, null, '  ', 'n', 'N', 'no', 'nope', 'x']) {
+      assert.equal(isYes(a, defaultYes), false, JSON.stringify(a));
+    }
+  }
+  assert.equal(isYes(''), false);
   assert.equal(isYes('', true), true);
 });
 

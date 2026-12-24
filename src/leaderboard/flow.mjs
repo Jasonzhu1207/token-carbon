@@ -5,10 +5,12 @@ import {
   getProfile, loadSession, openBrowser, submit, webLogin, webLoginAvailable, webLoginPossible
 } from './client.mjs';
 
-/** Publishing requires explicit consent. Only local preview opts into defaultYes. */
+/** Only a submitted empty line accepts the default. Missing or invalid input declines. */
 export function isYes(answer, defaultYes = false) {
-  const a = String(answer ?? '').trim().toLowerCase();
-  return (a === '' && defaultYes) || a === 'y' || a === 'yes' || a === '是' || a === '好';
+  if (answer === '') return defaultYes;
+  if (typeof answer !== 'string') return false;
+  const a = answer.trim().toLowerCase();
+  return a === 'y' || a === 'yes' || a === '是' || a === '好';
 }
 
 export function isInteractive() {
